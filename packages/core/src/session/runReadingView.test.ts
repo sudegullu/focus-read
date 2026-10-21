@@ -51,9 +51,11 @@ function run(
     emit: (message) => messages.push(message),
     ...overrides,
   };
-  return runReadingView({ tabId: 7, locale: "tr" }, deps, signal).then(
-    () => messages,
-  );
+  return runReadingView(
+    { tabId: 7, locale: "tr", readingLevel: "standard" },
+    deps,
+    signal,
+  ).then(() => messages);
 }
 
 describe("runReadingView", () => {
@@ -162,6 +164,28 @@ describe("runReadingView", () => {
         getApiKey: () => Promise.reject(new Error("storage broke")),
       }),
     ).toEqual([EXTRACTED, { type: "error", code: "unknown" }]);
+  });
+
+  it("passes the requested reading level to the provider", async () => {
+    let level: string | undefined;
+    const provider = fakeProvider((input) => {
+      level = input.readingLevel;
+      return fromArray([]);
+    });
+    const deps: ReadingViewSessionDeps = {
+      extract: () => Promise.resolve(okExtraction()),
+      getApiKey: () => Promise.resolve("key"),
+      provider,
+      emit: () => undefined,
+    };
+
+    await runReadingView(
+      { tabId: 1, locale: "en", readingLevel: "simple" },
+      deps,
+      new AbortController().signal,
+    );
+
+    expect(level).toBe("simple");
   });
 
   it("asks the provider to write in the requested UI language", async () => {

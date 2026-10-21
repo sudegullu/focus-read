@@ -16,6 +16,11 @@ export const en = {
   "panel.focusMode": "Focus mode",
   "panel.onPageHelp":
     "Dims the page except the line or paragraph under your mouse. Press Esc on the page to turn it off.",
+  "panel.actionItemsHeading": "Things to do",
+  "panel.keyTermsHeading": "Key terms",
+  "panel.simpler": "Explain more simply",
+  "panel.standard": "Back to normal detail",
+  "panel.simpleBadge": "Simple version",
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",

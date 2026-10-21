@@ -126,11 +126,11 @@ All pure functions in `core/transforms`, rendered by the side panel. Zero networ
 
 ## Phase 4 — Full structured output (1–2 weeks incl. user testing)
 
-- [ ] [core] `schemas/readingView.ts` per contract in `CLAUDE.md`
-- [ ] [core] `prompts/v2.ts` producing full `ReadingView`
-- [ ] [core] JSON Lines stream parser: line buffering across network chunks, per-line Zod validation, skip malformed lines, report missing required parts
-- [ ] Invalid output → one retry → graceful error
-- [ ] UI: TL;DR, sections, action-item checklist, key terms, "Explain more simply"
+- [x] [core] Chunk schemas for the full contract: tldr, actionItem, section, keyTerm (readingLevel comes from the request)
+- [x] [core] `prompts/v3.ts` producing the full reading view in reading order; "simple" level for "Explain more simply"
+- [x] [core] JSON stream parser (done in Phase 1–2; accepts any complete object)
+- [x] Invalid output → one retry → graceful error (no retry once anything was shown)
+- [x] UI: TL;DR, action-item checklist, sections, key terms, "Explain more simply" / back to normal
 - [ ] Cache results per URL + prompt version in `storage.local` (with size cap)
 - [ ] Test with 5+ ADHD users; collect feedback on length, tone, layout
 

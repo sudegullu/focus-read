@@ -22,12 +22,17 @@ export type ProviderFailure = {
 
 export type ModelListResult = { ok: true; models: string[] } | ProviderFailure;
 
+export const READING_LEVELS = ["standard", "simple"] as const;
+/** "simple" asks for plainer words and shorter sentences ("Explain more simply"). */
+export type ReadingLevel = (typeof READING_LEVELS)[number];
+
 export interface ReadingViewInput {
   title: string;
   text: string;
   lang: string | undefined;
   /** Language every generated text must be written in (the user's UI language). */
   outputLocale: Locale;
+  readingLevel: ReadingLevel;
 }
 
 export interface GenerationOptions {

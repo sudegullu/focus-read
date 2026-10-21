@@ -1,6 +1,7 @@
 import { MAX_INPUT_CHARS } from "../constants";
 import { AIProviderError, isAbortError } from "../ai/errors";
 import type { AIProvider } from "../ai/types";
+import type { ReadingLevel } from "../ai/types";
 import type { Locale } from "../i18n";
 import { truncateText } from "../extraction/truncate";
 import {
@@ -28,6 +29,7 @@ export interface ReadingViewRequest {
   tabId: number;
   /** Language for all generated text. */
   locale: Locale;
+  readingLevel: ReadingLevel;
 }
 
 /**
@@ -36,7 +38,7 @@ export interface ReadingViewRequest {
  * Never throws.
  */
 export async function runReadingView(
-  { tabId, locale }: ReadingViewRequest,
+  { tabId, locale, readingLevel }: ReadingViewRequest,
   deps: ReadingViewSessionDeps,
   signal: AbortSignal,
 ): Promise<void> {
@@ -88,7 +90,13 @@ export async function runReadingView(
     }
 
     const chunks = deps.provider.generateReadingView(
-      { title: article.title, text, lang: article.lang, outputLocale: locale },
+      {
+        title: article.title,
+        text,
+        lang: article.lang,
+        outputLocale: locale,
+        readingLevel,
+      },
       deps.model === undefined
         ? { apiKey, signal }
         : { apiKey, signal, model: deps.model },

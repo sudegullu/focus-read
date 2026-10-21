@@ -11,6 +11,11 @@ export const tldrChunkSchema = z.object({
   text,
 });
 
+export const actionItemChunkSchema = z.object({
+  type: z.literal("actionItem"),
+  text,
+});
+
 export const sectionChunkSchema = z.object({
   type: z.literal("section"),
   title: text,
@@ -22,10 +27,19 @@ export const sectionChunkSchema = z.object({
     .transform((points) => points.slice(0, MAX_KEY_POINTS_PER_SECTION)),
 });
 
+export const keyTermChunkSchema = z.object({
+  type: z.literal("keyTerm"),
+  term: text,
+  explanation: text,
+});
+
 export const readingViewChunkSchema = z.discriminatedUnion("type", [
   tldrChunkSchema,
+  actionItemChunkSchema,
   sectionChunkSchema,
+  keyTermChunkSchema,
 ]);
 
 export type ReadingViewChunk = z.infer<typeof readingViewChunkSchema>;
 export type SectionChunk = z.infer<typeof sectionChunkSchema>;
+export type KeyTermChunk = z.infer<typeof keyTermChunkSchema>;

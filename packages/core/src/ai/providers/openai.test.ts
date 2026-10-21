@@ -18,6 +18,7 @@ const input: ReadingViewInput = {
   text: "Body.",
   lang: "en",
   outputLocale: "en",
+  readingLevel: "standard",
 };
 
 function setup(respond: () => Response) {

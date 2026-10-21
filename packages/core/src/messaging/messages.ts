@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AI_ERROR_CODES } from "../ai/errors";
 import { readingViewChunkSchema } from "../ai/schemas/readingViewChunk";
-import { PROVIDER_IDS } from "../ai/types";
+import { PROVIDER_IDS, READING_LEVELS } from "../ai/types";
 import { LOCALES } from "../i18n";
 
 /** Name of the long-lived port between the side panel and the background service worker. */
@@ -24,6 +24,7 @@ export const panelToBackgroundSchema = z.discriminatedUnion("type", [
     type: z.literal("generate"),
     tabId: z.number().int().nonnegative(),
     locale: z.enum(LOCALES),
+    readingLevel: z.enum(READING_LEVELS).default("standard"),
   }),
 ]);
 export type PanelToBackgroundMessage = z.infer<typeof panelToBackgroundSchema>;

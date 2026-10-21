@@ -14,6 +14,7 @@ const input: ReadingViewInput = {
   text: "Body.",
   lang: "en",
   outputLocale: "tr",
+  readingLevel: "standard",
 };
 const MODEL = "chosen-gemini-model";
 

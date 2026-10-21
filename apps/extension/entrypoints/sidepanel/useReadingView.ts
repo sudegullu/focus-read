@@ -2,8 +2,10 @@ import {
   type AppErrorCode,
   type BackgroundToPanelMessage,
   backgroundToPanelSchema,
+  type KeyTermChunk,
   type PanelToBackgroundMessage,
   READING_VIEW_PORT,
+  type ReadingLevel,
   type SectionChunk,
 } from "@focusread/core";
 import { useLocale } from "@focusread/ui";
@@ -20,9 +22,23 @@ export interface Article {
   lang: string | undefined;
 }
 
+export interface AiSummary {
+  tldr: string[];
+  actionItems: string[];
+  sections: SectionChunk[];
+  keyTerms: KeyTermChunk[];
+}
+
 export type AiState =
-  | { status: "streaming" | "done"; tldr: string[]; sections: SectionChunk[] }
+  | ({ status: "streaming" | "done" } & AiSummary)
   | { status: "error"; code: AppErrorCode; retryAfterMs?: number };
+
+const EMPTY_SUMMARY: AiSummary = {
+  tldr: [],
+  actionItems: [],
+  sections: [],
+  keyTerms: [],
+};
 
 /**
  * Before extraction finishes, an error is about the page. Afterwards the article stays
@@ -30,12 +46,17 @@ export type AiState =
  */
 export type ReadingViewState =
   | { status: "idle" }
-  | { status: "loading" }
+  | { status: "loading"; readingLevel: ReadingLevel }
   | { status: "error"; code: AppErrorCode; retryAfterMs?: number }
-  | { status: "ready"; article: Article; ai: AiState };
+  | {
+      status: "ready";
+      readingLevel: ReadingLevel;
+      article: Article;
+      ai: AiState;
+    };
 
 type Action =
-  | { type: "start" }
+  | { type: "start"; readingLevel: ReadingLevel }
   | { type: "disconnected" }
   | { type: "message"; message: BackgroundToPanelMessage };
 
@@ -51,7 +72,7 @@ function errorState(
 function reducer(state: ReadingViewState, action: Action): ReadingViewState {
   switch (action.type) {
     case "start":
-      return { status: "loading" };
+      return { status: "loading", readingLevel: action.readingLevel };
     case "disconnected":
       if (state.status === "loading") {
         return { status: "error", code: "connection_lost" };
@@ -73,6 +94,10 @@ function applyMessage(
     case "extracted":
       return {
         status: "ready",
+        readingLevel:
+          state.status === "loading" || state.status === "ready"
+            ? state.readingLevel
+            : "standard",
         article: {
           title: message.title,
           wordCount: message.wordCount,
@@ -80,18 +105,16 @@ function applyMessage(
           text: message.text,
           lang: message.lang,
         },
-        ai: { status: "streaming", tldr: [], sections: [] },
+        ai: { status: "streaming", ...EMPTY_SUMMARY },
       };
     case "chunk": {
       if (state.status !== "ready" || state.ai.status !== "streaming") {
         return state;
       }
-      const { chunk } = message;
-      const ai =
-        chunk.type === "tldr"
-          ? { ...state.ai, tldr: [...state.ai.tldr, chunk.text] }
-          : { ...state.ai, sections: [...state.ai.sections, chunk] };
-      return { ...state, ai };
+      return {
+        ...state,
+        ai: { ...state.ai, ...appendChunk(state.ai, message.chunk) },
+      };
     }
     case "keepalive":
       return state;
@@ -103,6 +126,22 @@ function applyMessage(
       return state.status === "ready"
         ? { ...state, ai: errorState(message.code, message.retryAfterMs) }
         : errorState(message.code, message.retryAfterMs);
+  }
+}
+
+function appendChunk(
+  summary: AiSummary,
+  chunk: Extract<BackgroundToPanelMessage, { type: "chunk" }>["chunk"],
+): Partial<AiSummary> {
+  switch (chunk.type) {
+    case "tldr":
+      return { tldr: [...summary.tldr, chunk.text] };
+    case "actionItem":
+      return { actionItems: [...summary.actionItems, chunk.text] };
+    case "section":
+      return { sections: [...summary.sections, chunk] };
+    case "keyTerm":
+      return { keyTerms: [...summary.keyTerms, chunk] };
   }
 }
 
@@ -119,42 +158,46 @@ export function useReadingView() {
 
   useEffect(() => closePort, [closePort]);
 
-  const generate = useCallback(async () => {
-    closePort();
-    dispatch({ type: "start" });
+  const generate = useCallback(
+    async (readingLevel: ReadingLevel = "standard") => {
+      closePort();
+      dispatch({ type: "start", readingLevel });
 
-    const tabId = await getActiveTabId();
-    if (tabId === undefined) {
-      dispatch({
-        type: "message",
-        message: { type: "error", code: "page_unsupported" },
+      const tabId = await getActiveTabId();
+      if (tabId === undefined) {
+        dispatch({
+          type: "message",
+          message: { type: "error", code: "page_unsupported" },
+        });
+        return;
+      }
+
+      const port = browser.runtime.connect({ name: READING_VIEW_PORT });
+      portRef.current = port;
+
+      port.onMessage.addListener((raw: unknown) => {
+        const parsed = backgroundToPanelSchema.safeParse(raw);
+        if (!parsed.success) return;
+        dispatch({ type: "message", message: parsed.data });
+        if (parsed.data.type === "done" || parsed.data.type === "error")
+          closePort();
       });
-      return;
-    }
+      port.onDisconnect.addListener(() => {
+        if (portRef.current !== port) return;
+        portRef.current = undefined;
+        dispatch({ type: "disconnected" });
+      });
 
-    const port = browser.runtime.connect({ name: READING_VIEW_PORT });
-    portRef.current = port;
-
-    port.onMessage.addListener((raw: unknown) => {
-      const parsed = backgroundToPanelSchema.safeParse(raw);
-      if (!parsed.success) return;
-      dispatch({ type: "message", message: parsed.data });
-      if (parsed.data.type === "done" || parsed.data.type === "error")
-        closePort();
-    });
-    port.onDisconnect.addListener(() => {
-      if (portRef.current !== port) return;
-      portRef.current = undefined;
-      dispatch({ type: "disconnected" });
-    });
-
-    const request: PanelToBackgroundMessage = {
-      type: "generate",
-      tabId,
-      locale,
-    };
-    port.postMessage(request);
-  }, [closePort, locale]);
+      const request: PanelToBackgroundMessage = {
+        type: "generate",
+        tabId,
+        locale,
+        readingLevel,
+      };
+      port.postMessage(request);
+    },
+    [closePort, locale],
+  );
 
   return { state, generate };
 }

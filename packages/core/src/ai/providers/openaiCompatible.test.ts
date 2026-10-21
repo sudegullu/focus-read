@@ -19,6 +19,7 @@ const input: ReadingViewInput = {
   text: "Article body.",
   lang: "en",
   outputLocale: "en",
+  readingLevel: "standard",
 };
 const tldr = (text: string) => `${JSON.stringify({ type: "tldr", text })}\n`;
 const section = (title: string, keyPoints: string[] = []) =>

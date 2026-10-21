@@ -25,7 +25,13 @@ describe("OpenRouter provider", () => {
     expect(
       await collect(
         provider.generateReadingView(
-          { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+          {
+            title: "T",
+            text: "Body.",
+            lang: "en",
+            outputLocale: "en",
+            readingLevel: "standard",
+          },
           { apiKey: "sk-or-test" },
         ),
       ),
@@ -44,7 +50,13 @@ describe("OpenRouter provider", () => {
 
     await collect(
       provider.generateReadingView(
-        { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+        {
+          title: "T",
+          text: "Body.",
+          lang: "en",
+          outputLocale: "en",
+          readingLevel: "standard",
+        },
         { apiKey: "sk-or-test" },
       ),
     );
@@ -68,7 +80,13 @@ describe("OpenRouter provider", () => {
     expect(
       await collect(
         provider.generateReadingView(
-          { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+          {
+            title: "T",
+            text: "Body.",
+            lang: "en",
+            outputLocale: "en",
+            readingLevel: "standard",
+          },
           { apiKey: "sk-or-test", model: "mandatory/reasoner:free" },
         ),
       ),
@@ -87,7 +105,13 @@ describe("OpenRouter provider", () => {
     await expect(
       collect(
         provider.generateReadingView(
-          { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+          {
+            title: "T",
+            text: "Body.",
+            lang: "en",
+            outputLocale: "en",
+            readingLevel: "standard",
+          },
           { apiKey: "sk-or-test" },
         ),
       ),

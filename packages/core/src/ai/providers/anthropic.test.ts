@@ -15,6 +15,7 @@ const input: ReadingViewInput = {
   text: "Article body.",
   lang: "en",
   outputLocale: "tr",
+  readingLevel: "standard",
 };
 
 function sse(events: Record<string, unknown>[]): string[] {

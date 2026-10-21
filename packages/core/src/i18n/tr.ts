@@ -18,6 +18,11 @@ export const tr: Record<MessageKey, string> = {
   "panel.focusMode": "Odak modu",
   "panel.onPageHelp":
     "Fareyle üzerinde durduğun satır ya da paragraf dışında sayfayı karartır. Kapatmak için sayfada Esc tuşuna bas.",
+  "panel.actionItemsHeading": "Yapılacaklar",
+  "panel.keyTermsHeading": "Önemli terimler",
+  "panel.simpler": "Daha basit anlat",
+  "panel.standard": "Normal anlatıma dön",
+  "panel.simpleBadge": "Basit anlatım",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",

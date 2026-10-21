@@ -46,6 +46,12 @@ export const MAX_TLDR_ITEMS = 3;
 /** Maximum sections shown, even if the model returns more. */
 export const MAX_SECTIONS = 10;
 
+/** Maximum action items shown, even if the model returns more. */
+export const MAX_ACTION_ITEMS = 8;
+
+/** Maximum key terms shown, even if the model returns more. */
+export const MAX_KEY_TERMS = 6;
+
 /** Maximum key points kept per section. */
 export const MAX_KEY_POINTS_PER_SECTION = 4;
 
@@ -89,3 +95,36 @@ export const FALLBACK_LINE_HEIGHT_PX = 24;
 
 /** Browsers render `line-height: normal` at roughly this multiple of the font size. */
 export const NORMAL_LINE_HEIGHT_RATIO = 1.2;
+
+export interface OutputLimits {
+  tldr: number;
+  actionItem: number;
+  section: number;
+  keyTerm: number;
+  keyPointsPerSection: number;
+  /** Longest sentence the prompt asks for, in words. */
+  sentenceWords: number;
+}
+
+/**
+ * Output size per reading level. "simple" ("Explain more simply") is visibly shorter;
+ * the generator enforces the counts even when a model over-delivers.
+ */
+export const OUTPUT_LIMITS: Record<"standard" | "simple", OutputLimits> = {
+  standard: {
+    tldr: MAX_TLDR_ITEMS,
+    actionItem: MAX_ACTION_ITEMS,
+    section: MAX_SECTIONS,
+    keyTerm: MAX_KEY_TERMS,
+    keyPointsPerSection: MAX_KEY_POINTS_PER_SECTION,
+    sentenceWords: 25,
+  },
+  simple: {
+    tldr: 2,
+    actionItem: 5,
+    section: 4,
+    keyTerm: 4,
+    keyPointsPerSection: 2,
+    sentenceWords: 10,
+  },
+};

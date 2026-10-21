@@ -1,11 +1,13 @@
 import {
   type AppErrorCode,
   estimateReadingMinutes,
+  type KeyTermChunk,
   type ProviderDescriptor,
+  type ReadingLevel,
   type ReadingPreferences,
 } from "@focusread/core";
 import { type Translate, useT } from "@focusread/ui";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { openSettings } from "@/lib/browserApi";
 import {
@@ -78,16 +80,84 @@ function SettingsButton() {
   );
 }
 
+const headingClass = "text-sm font-semibold tracking-wide uppercase";
+
+/** Tasks found in the article. Ticks are kept only while this summary is open. */
+function ActionItems({ items }: { items: string[] }) {
+  const t = useT();
+  const [done, setDone] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (index: number) =>
+    setDone((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+
+  return (
+    <>
+      <h3 className={`mt-2 ${headingClass}`}>
+        {t("panel.actionItemsHeading")}
+      </h3>
+      <ul className="flex flex-col gap-2" aria-live="polite">
+        {items.map((item, index) => {
+          const id = `action-${String(index)}`;
+          return (
+            <li key={index} className="flex items-start gap-2">
+              <input
+                id={id}
+                type="checkbox"
+                checked={done.has(index)}
+                onChange={() => toggle(index)}
+                className="mt-1 size-4 shrink-0 accent-primary"
+              />
+              <label
+                htmlFor={id}
+                className={
+                  done.has(index)
+                    ? "leading-relaxed text-muted-foreground line-through"
+                    : "leading-relaxed"
+                }
+              >
+                {item}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function KeyTerms({ terms }: { terms: KeyTermChunk[] }) {
+  const t = useT();
+  return (
+    <>
+      <h3 className={`mt-2 ${headingClass}`}>{t("panel.keyTermsHeading")}</h3>
+      <dl className="flex flex-col gap-2" aria-live="polite">
+        {terms.map((term, index) => (
+          <div key={index}>
+            <dt className="font-semibold">{term.term}</dt>
+            <dd className="leading-relaxed">{term.explanation}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
 function AiSummary({
   ai,
   article,
+  readingLevel,
   provider,
   onGenerate,
 }: {
   ai: AiState;
   article: Article;
+  readingLevel: ReadingLevel;
   provider: ProviderDescriptor;
-  onGenerate: () => void;
+  onGenerate: (readingLevel?: ReadingLevel) => void;
 }) {
   const t = useT();
 
@@ -112,7 +182,7 @@ function AiSummary({
         ) : (
           <button
             type="button"
-            onClick={onGenerate}
+            onClick={() => onGenerate(readingLevel)}
             className={`${secondaryButtonClass} self-start`}
           >
             {t("panel.tryAgain")}
@@ -132,9 +202,14 @@ function AiSummary({
           {t("panel.truncated")}
         </p>
       )}
-      <h3 className="text-sm font-semibold tracking-wide uppercase">
-        {t("panel.tldrHeading")}
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3 className={headingClass}>{t("panel.tldrHeading")}</h3>
+        {readingLevel === "simple" && (
+          <span className="rounded bg-muted px-2 py-0.5 text-xs">
+            {t("panel.simpleBadge")}
+          </span>
+        )}
+      </div>
       <ul
         className="flex list-disc flex-col gap-2 pl-5 leading-relaxed"
         aria-live="polite"
@@ -143,9 +218,10 @@ function AiSummary({
           <li key={index}>{item}</li>
         ))}
       </ul>
+      {ai.actionItems.length > 0 && <ActionItems items={ai.actionItems} />}
       {ai.sections.length > 0 && (
         <>
-          <h3 className="mt-2 text-sm font-semibold tracking-wide uppercase">
+          <h3 className={`mt-2 ${headingClass}`}>
             {t("panel.sectionsHeading")}
           </h3>
           <ol className="flex flex-col gap-5" aria-live="polite">
@@ -171,11 +247,35 @@ function AiSummary({
           </ol>
         </>
       )}
+      {ai.keyTerms.length > 0 && <KeyTerms terms={ai.keyTerms} />}
       {ai.status === "streaming" && <Skeleton />}
       {ai.status === "done" && (
-        <button type="button" onClick={onGenerate} className={linkButtonClass}>
-          {t("panel.refresh")}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {readingLevel === "standard" ? (
+            <button
+              type="button"
+              onClick={() => onGenerate("simple")}
+              className={secondaryButtonClass}
+            >
+              {t("panel.simpler")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onGenerate("standard")}
+              className={secondaryButtonClass}
+            >
+              {t("panel.standard")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onGenerate(readingLevel)}
+            className={linkButtonClass}
+          >
+            {t("panel.refresh")}
+          </button>
+        </div>
       )}
     </section>
   );
@@ -193,14 +293,18 @@ export function ReadingView({
   preferences: ReadingPreferences;
   /** Page tools shown under the header, so they are reachable without scrolling. */
   tools?: ReactNode;
-  onGenerate: () => void;
+  onGenerate: (readingLevel?: ReadingLevel) => void;
 }) {
   const t = useT();
   const fullTextId = useId();
 
   if (state.status === "idle") {
     return (
-      <button type="button" onClick={onGenerate} className={buttonClass}>
+      <button
+        type="button"
+        onClick={() => onGenerate()}
+        className={buttonClass}
+      >
         {t("panel.makeReadable")}
       </button>
     );
@@ -223,7 +327,11 @@ export function ReadingView({
         <p role="alert" className="text-sm">
           {errorMessage(t, state.code, state.retryAfterMs, provider)}
         </p>
-        <button type="button" onClick={onGenerate} className={buttonClass}>
+        <button
+          type="button"
+          onClick={() => onGenerate()}
+          className={buttonClass}
+        >
           {t("panel.tryAgain")}
         </button>
       </div>
@@ -250,6 +358,7 @@ export function ReadingView({
       <AiSummary
         ai={ai}
         article={article}
+        readingLevel={state.readingLevel}
         provider={provider}
         onGenerate={onGenerate}
       />

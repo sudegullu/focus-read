@@ -14,15 +14,17 @@ export type {
   ModelListResult,
   ProviderDeps,
   ProviderId,
+  ReadingLevel,
   ReadingViewInput,
 } from "./ai/types";
-export { PROVIDER_IDS } from "./ai/types";
+export { PROVIDER_IDS, READING_LEVELS } from "./ai/types";
 export {
+  type KeyTermChunk,
   type ReadingViewChunk,
   type SectionChunk,
   readingViewChunkSchema,
 } from "./ai/schemas/readingViewChunk";
-export { PROMPT_VERSION } from "./ai/prompts/v2";
+export { PROMPT_VERSION } from "./ai/prompts/v3";
 export {
   DEFAULT_PROVIDER_ID,
   type ProviderDescriptor,
