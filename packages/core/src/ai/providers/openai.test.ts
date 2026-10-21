@@ -77,7 +77,7 @@ describe("OpenAI provider", () => {
 
     expect(await provider.listModels("sk-test")).toEqual({
       ok: true,
-      models: ["chat-a", "chat-b"],
+      models: [{ id: "chat-a" }, { id: "chat-b" }],
     });
   });
 

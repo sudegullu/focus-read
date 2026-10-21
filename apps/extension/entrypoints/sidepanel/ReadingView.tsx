@@ -17,7 +17,12 @@ import {
   secondaryButtonClass,
 } from "@/lib/styles";
 import { ReaderText } from "@/components/ReaderText";
-import type { AiState, Article, ReadingViewState } from "./useReadingView";
+import {
+  type AiPart,
+  type GenerateOptions,
+  nextPartStart,
+  type ReadingViewState,
+} from "./useReadingView";
 
 const MS_PER_SECOND = 1_000;
 const PERCENT = 100;
@@ -163,24 +168,46 @@ function KeyTerms({ terms }: { terms: KeyTermChunk[] }) {
   );
 }
 
-function AiSummary({
-  ai,
-  article,
+type OnGenerate = (
+  readingLevel?: ReadingLevel,
+  options?: GenerateOptions,
+) => void;
+
+function percentOf(chars: number, total: number): number {
+  return total === 0 ? PERCENT : Math.round((chars / total) * PERCENT);
+}
+
+/** One summarized part. With several parts, each says which share of the text it covers. */
+function PartSummary({
+  part,
+  index,
+  partCount,
+  articleLength,
   readingLevel,
   provider,
   onGenerate,
 }: {
-  ai: AiState;
-  article: Article;
+  part: AiPart;
+  index: number;
+  partCount: number;
+  articleLength: number;
   readingLevel: ReadingLevel;
   provider: ProviderDescriptor;
-  onGenerate: (
-    readingLevel?: ReadingLevel,
-    options?: { bypassCache?: boolean },
-  ) => void;
+  onGenerate: OnGenerate;
 }) {
   const t = useT();
   const locale = useLocale();
+  const { ai } = part;
+  const heading =
+    partCount > 1 ? (
+      <h3 className="text-base font-semibold">
+        {t("panel.partHeading", {
+          n: index + 1,
+          from: percentOf(part.start, articleLength),
+          to: percentOf(part.end, articleLength),
+        })}
+      </h3>
+    ) : null;
 
   if (ai.status === "error") {
     if (ai.code === "no_key") {
@@ -194,21 +221,29 @@ function AiSummary({
       );
     }
     return (
-      <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
-        <p role="alert" className="text-sm">
-          {errorMessage(t, ai.code, ai.retryAfterMs, provider)}
-        </p>
-        {ai.code === "no_model" ? (
-          <SettingsButton />
-        ) : (
-          <button
-            type="button"
-            onClick={() => onGenerate(readingLevel)}
-            className={`${secondaryButtonClass} self-start`}
-          >
-            {t("panel.tryAgain")}
-          </button>
-        )}
+      <div className="flex flex-col gap-2">
+        {heading}
+        <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
+          <p role="alert" className="text-sm">
+            {errorMessage(t, ai.code, ai.retryAfterMs, provider)}
+          </p>
+          {ai.code === "no_model" ? (
+            <SettingsButton />
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onGenerate(
+                  readingLevel,
+                  part.start > 0 ? { startChar: part.start } : {},
+                )
+              }
+              className={`${secondaryButtonClass} self-start`}
+            >
+              {t("panel.tryAgain")}
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -218,8 +253,9 @@ function AiSummary({
       className="flex flex-col gap-3"
       aria-busy={ai.status === "streaming"}
     >
+      {heading}
       {ai.savedAt !== undefined && (
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("panel.savedSummary", {
             date: new Intl.DateTimeFormat(locale, {
               dateStyle: "medium",
@@ -228,14 +264,9 @@ function AiSummary({
           })}
         </p>
       )}
-      {article.truncated && (
-        <p className="rounded-md bg-muted px-3 py-2 text-sm">
-          {t("panel.truncated")}
-        </p>
-      )}
       <div className="flex items-center gap-2">
         <h3 className={headingClass}>{t("panel.tldrHeading")}</h3>
-        {readingLevel === "simple" && (
+        {readingLevel === "simple" && index === 0 && (
           <span className="rounded bg-muted px-2 py-0.5 text-xs">
             {t("panel.simpleBadge")}
           </span>
@@ -245,8 +276,8 @@ function AiSummary({
         className="flex list-disc flex-col gap-2 pl-5 leading-relaxed"
         aria-live="polite"
       >
-        {ai.tldr.map((item, index) => (
-          <li key={index}>{item}</li>
+        {ai.tldr.map((item, itemIndex) => (
+          <li key={itemIndex}>{item}</li>
         ))}
       </ul>
       {ai.actionItems.length > 0 && (
@@ -262,9 +293,9 @@ function AiSummary({
             {t("panel.sectionsHeading")}
           </h3>
           <ol className="flex flex-col gap-5" aria-live="polite">
-            {ai.sections.map((section, index) => (
+            {ai.sections.map((section, sectionIndex) => (
               <li
-                key={index}
+                key={sectionIndex}
                 className="flex flex-col gap-1.5 border-l-2 border-primary/40 pl-3"
               >
                 <h4 className="leading-snug font-semibold">{section.title}</h4>
@@ -286,35 +317,64 @@ function AiSummary({
       )}
       {ai.keyTerms.length > 0 && <KeyTerms terms={ai.keyTerms} />}
       {ai.status === "streaming" && <Skeleton />}
-      {ai.status === "done" && (
-        <div className="flex flex-wrap items-center gap-3">
-          {readingLevel === "standard" ? (
-            <button
-              type="button"
-              onClick={() => onGenerate("simple")}
-              className={secondaryButtonClass}
-            >
-              {t("panel.simpler")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onGenerate("standard")}
-              className={secondaryButtonClass}
-            >
-              {t("panel.standard")}
-            </button>
-          )}
+    </section>
+  );
+}
+
+/**
+ * Under the last finished part: continue with the rest of a long article, switch between
+ * the normal and simple version, or summarize again.
+ */
+function SummaryControls({
+  state,
+  onGenerate,
+}: {
+  state: Extract<ReadingViewState, { status: "ready" }>;
+  onGenerate: OnGenerate;
+}) {
+  const t = useT();
+  const last = state.parts.at(-1);
+  if (last?.ai.status !== "done") return null;
+  const next = nextPartStart(state);
+  const { readingLevel } = state;
+
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3">
+      {next !== undefined && (
+        <>
+          <p className="text-sm">
+            {t("panel.truncated", {
+              percent: percentOf(next, state.article.text.length),
+            })}
+          </p>
           <button
             type="button"
-            onClick={() => onGenerate(readingLevel, { bypassCache: true })}
-            className={linkButtonClass}
+            onClick={() => onGenerate(readingLevel, { startChar: next })}
+            className={`${buttonClass} self-start`}
           >
-            {t("panel.refresh")}
+            {t("panel.continue")}
           </button>
-        </div>
+        </>
       )}
-    </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() =>
+            onGenerate(readingLevel === "standard" ? "simple" : "standard")
+          }
+          className={secondaryButtonClass}
+        >
+          {t(readingLevel === "standard" ? "panel.simpler" : "panel.standard")}
+        </button>
+        <button
+          type="button"
+          onClick={() => onGenerate(readingLevel, { bypassCache: true })}
+          className={linkButtonClass}
+        >
+          {t("panel.refresh")}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -330,10 +390,7 @@ export function ReadingView({
   preferences: ReadingPreferences;
   /** Page tools shown under the header, so they are reachable without scrolling. */
   tools?: ReactNode;
-  onGenerate: (
-    readingLevel?: ReadingLevel,
-    options?: { bypassCache?: boolean },
-  ) => void;
+  onGenerate: OnGenerate;
 }) {
   const t = useT();
   const fullTextId = useId();
@@ -378,7 +435,7 @@ export function ReadingView({
     );
   }
 
-  const { article, ai } = state;
+  const { article, parts } = state;
   return (
     <article className="flex flex-col gap-5">
       <header className="sticky top-0 z-10 flex flex-col gap-1 bg-background pt-1 pb-2">
@@ -395,13 +452,19 @@ export function ReadingView({
 
       {tools}
 
-      <AiSummary
-        ai={ai}
-        article={article}
-        readingLevel={state.readingLevel}
-        provider={provider}
-        onGenerate={onGenerate}
-      />
+      {parts.map((part, index) => (
+        <PartSummary
+          key={part.start}
+          part={part}
+          index={index}
+          partCount={parts.length}
+          articleLength={article.text.length}
+          readingLevel={state.readingLevel}
+          provider={provider}
+          onGenerate={onGenerate}
+        />
+      ))}
+      <SummaryControls state={state} onGenerate={onGenerate} />
 
       <section aria-labelledby={fullTextId} className="flex flex-col gap-2">
         <h3

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_ACTION_ITEMS, MAX_KEY_TERMS, OUTPUT_LIMITS } from "../constants";
+import { outputPlan } from "./outputPlan";
 import { collect, fromArray } from "../test/helpers";
 import { streamReadingView } from "./readingView";
 import type { ReadingViewInput } from "./types";
@@ -13,6 +13,8 @@ const input: ReadingViewInput = {
 };
 
 const line = (value: Record<string, unknown>) => `${JSON.stringify(value)}\n`;
+const standardPlan = outputPlan("standard", input.text.length);
+const simplePlan = outputPlan("simple", input.text.length);
 
 describe("streamReadingView", () => {
   it("streams every part in the model's order", async () => {
@@ -34,10 +36,10 @@ describe("streamReadingView", () => {
   it("caps action items and key terms", async () => {
     const streamer = () =>
       fromArray([
-        ...Array.from({ length: MAX_ACTION_ITEMS + 3 }, (_, i) =>
+        ...Array.from({ length: standardPlan.actionItem + 3 }, (_, i) =>
           line({ type: "actionItem", text: `Do ${String(i)}` }),
         ),
-        ...Array.from({ length: MAX_KEY_TERMS + 3 }, (_, i) =>
+        ...Array.from({ length: standardPlan.keyTerm + 3 }, (_, i) =>
           line({ type: "keyTerm", term: `T${String(i)}`, explanation: "E." }),
         ),
       ]);
@@ -46,10 +48,10 @@ describe("streamReadingView", () => {
       streamReadingView(streamer, input, { apiKey: "k" }),
     );
     expect(chunks.filter((c) => c.type === "actionItem")).toHaveLength(
-      MAX_ACTION_ITEMS,
+      standardPlan.actionItem,
     );
     expect(chunks.filter((c) => c.type === "keyTerm")).toHaveLength(
-      MAX_KEY_TERMS,
+      standardPlan.keyTerm,
     );
   });
 
@@ -77,13 +79,11 @@ describe("streamReadingView", () => {
     const sections = chunks.filter((c) => c.type === "section");
 
     expect(chunks.filter((c) => c.type === "tldr")).toHaveLength(
-      OUTPUT_LIMITS.simple.tldr,
+      simplePlan.tldr,
     );
-    expect(sections).toHaveLength(OUTPUT_LIMITS.simple.section);
+    expect(sections).toHaveLength(simplePlan.section);
     for (const section of sections) {
-      expect(section.keyPoints).toHaveLength(
-        OUTPUT_LIMITS.simple.keyPointsPerSection,
-      );
+      expect(section.keyPoints).toHaveLength(simplePlan.keyPointsPerSection);
     }
   });
 

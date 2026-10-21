@@ -1,12 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { NVIDIA_DEFAULT_MODEL } from "../ai/providers/catalog";
 import {
+  contextTokensFor,
   DEFAULT_SETTINGS,
   modelFor,
   parseSettings,
   resolveLocale,
+  withModelContext,
   withSiteAllowed,
 } from "./settings";
+
+describe("contextTokensFor", () => {
+  it("prefers a context learned from the live list over the curated value", () => {
+    expect(
+      contextTokensFor(DEFAULT_SETTINGS, "groq", "openai/gpt-oss-20b"),
+    ).toBe(131_072);
+    const learned = withModelContext(
+      DEFAULT_SETTINGS,
+      "groq",
+      "openai/gpt-oss-20b",
+      65_536,
+    );
+    expect(contextTokensFor(learned, "groq", "openai/gpt-oss-20b")).toBe(
+      65_536,
+    );
+  });
+
+  it("is undefined for unknown models", () => {
+    expect(
+      contextTokensFor(DEFAULT_SETTINGS, "openai", "some-model"),
+    ).toBeUndefined();
+  });
+});
 
 describe("parseSettings", () => {
   it("returns defaults for missing or non-object input", () => {
@@ -19,6 +44,8 @@ describe("parseSettings", () => {
       locale: "auto",
       allowedSites: [],
       saveSummaries: true,
+      inputLength: "medium",
+      modelContextTokens: {},
       reading: {
         font: "sans",
         fontSizePx: 18,

@@ -16,8 +16,6 @@ import { getActiveTabId } from "@/lib/browserApi";
 export interface Article {
   title: string;
   wordCount: number;
-  /** The AI only received the first part of the text. */
-  truncated: boolean;
   text: string;
   lang: string | undefined;
 }
@@ -42,16 +40,30 @@ export type AiState =
   | ({ status: "streaming" | "done" } & AiSummary & SavedInfo)
   | { status: "error"; code: AppErrorCode; retryAfterMs?: number };
 
-const EMPTY_SUMMARY: AiSummary = {
+/**
+ * One summarized part of the article: characters [start, end) of its text. Long articles
+ * are summarized part by part with "continue summarizing".
+ */
+export interface AiPart {
+  start: number;
+  end: number;
+  /** True until the background reports which text this part covers. */
+  awaitingText: boolean;
+  ai: AiState;
+}
+
+const STREAMING: AiState = {
+  status: "streaming",
   tldr: [],
   actionItems: [],
   sections: [],
   keyTerms: [],
+  checkedActionItems: [],
 };
 
 /**
  * Before extraction finishes, an error is about the page. Afterwards the article stays
- * on screen and errors only concern the AI summary.
+ * on screen and errors only concern a summary part.
  */
 export type ReadingViewState =
   | { status: "idle" }
@@ -61,11 +73,11 @@ export type ReadingViewState =
       status: "ready";
       readingLevel: ReadingLevel;
       article: Article;
-      ai: AiState;
+      parts: AiPart[];
     };
 
 type Action =
-  | { type: "start"; readingLevel: ReadingLevel }
+  | { type: "start"; readingLevel: ReadingLevel; startChar: number }
   | { type: "disconnected" }
   | { type: "message"; message: BackgroundToPanelMessage };
 
@@ -78,16 +90,58 @@ function errorState(
     : { status: "error", code, retryAfterMs };
 }
 
+/** Applies `update` to the last part's summary. */
+function updateLastPart(
+  state: Extract<ReadingViewState, { status: "ready" }>,
+  update: (part: AiPart) => AiPart,
+): ReadingViewState {
+  const last = state.parts.at(-1);
+  if (!last) return state;
+  return { ...state, parts: [...state.parts.slice(0, -1), update(last)] };
+}
+
+/** Where the next part would start, when text remains after the last finished part. */
+export function nextPartStart(state: ReadingViewState): number | undefined {
+  if (state.status !== "ready") return undefined;
+  const last = state.parts.at(-1);
+  if (!last || last.ai.status !== "done") return undefined;
+  return last.end < state.article.text.length ? last.end : undefined;
+}
+
 function reducer(state: ReadingViewState, action: Action): ReadingViewState {
   switch (action.type) {
-    case "start":
-      return { status: "loading", readingLevel: action.readingLevel };
+    case "start": {
+      if (action.startChar === 0 || state.status !== "ready") {
+        return { status: "loading", readingLevel: action.readingLevel };
+      }
+      // Continuing: keep the article and earlier parts; a failed part is retried in place.
+      const last = state.parts.at(-1);
+      const retrying =
+        last?.ai.status === "error" && last.start === action.startChar;
+      const kept = retrying ? state.parts.slice(0, -1) : state.parts;
+      return {
+        ...state,
+        parts: [
+          ...kept,
+          {
+            start: action.startChar,
+            end: action.startChar,
+            awaitingText: true,
+            ai: STREAMING,
+          },
+        ],
+      };
+    }
     case "disconnected":
       if (state.status === "loading") {
         return { status: "error", code: "connection_lost" };
       }
-      if (state.status === "ready" && state.ai.status === "streaming") {
-        return { ...state, ai: { status: "error", code: "connection_lost" } };
+      if (state.status === "ready") {
+        return updateLastPart(state, (part) =>
+          part.ai.status === "streaming"
+            ? { ...part, ai: { status: "error", code: "connection_lost" } }
+            : part,
+        );
       }
       return state;
     case "message":
@@ -99,64 +153,82 @@ function applyMessage(
   state: ReadingViewState,
   message: BackgroundToPanelMessage,
 ): ReadingViewState {
-  switch (message.type) {
-    case "extracted":
-      return {
-        status: "ready",
-        readingLevel:
-          state.status === "loading" || state.status === "ready"
-            ? state.readingLevel
-            : "standard",
-        article: {
-          title: message.title,
-          wordCount: message.wordCount,
-          truncated: message.truncated,
-          text: message.text,
-          lang: message.lang,
-        },
-        ai: { status: "streaming", ...EMPTY_SUMMARY, checkedActionItems: [] },
-      };
-    case "chunk": {
-      if (state.status !== "ready" || state.ai.status !== "streaming") {
-        return state;
-      }
-      return {
-        ...state,
-        ai: { ...state.ai, ...appendChunk(state.ai, message.chunk) },
-      };
+  if (message.type === "extracted") {
+    const article: Article = {
+      title: message.title,
+      wordCount: message.wordCount,
+      text: message.text,
+      lang: message.lang,
+    };
+    const range = {
+      start: message.sentStart,
+      end: message.sentStart + message.sentChars,
+      awaitingText: false,
+    };
+    if (state.status === "ready" && state.parts.at(-1)?.awaitingText) {
+      return updateLastPart({ ...state, article }, (part) => ({
+        ...part,
+        ...range,
+      }));
     }
-    case "keepalive":
-      return state;
-    case "cached":
-      return state.status === "ready" && state.ai.status === "streaming"
-        ? {
-            ...state,
-            ai: {
-              ...state.ai,
-              savedAt: message.savedAt,
-              checkedActionItems: message.checkedActionItems,
-            },
-          }
-        : state;
-    case "done":
-      if (state.status !== "ready" || state.ai.status !== "streaming") {
-        return state;
-      }
-      return {
-        ...state,
-        ai: {
-          ...state.ai,
-          status: "done",
-          ...(message.cacheKey === undefined
-            ? {}
-            : { cacheKey: message.cacheKey }),
-        },
-      };
-    case "error":
-      return state.status === "ready"
-        ? { ...state, ai: errorState(message.code, message.retryAfterMs) }
-        : errorState(message.code, message.retryAfterMs);
+    return {
+      status: "ready",
+      readingLevel:
+        state.status === "loading" || state.status === "ready"
+          ? state.readingLevel
+          : "standard",
+      article,
+      parts: [{ ...range, ai: STREAMING }],
+    };
   }
+
+  if (message.type === "keepalive") return state;
+
+  if (state.status !== "ready") {
+    return message.type === "error"
+      ? errorState(message.code, message.retryAfterMs)
+      : state;
+  }
+
+  return updateLastPart(state, (part) => {
+    const { ai } = part;
+    switch (message.type) {
+      case "chunk":
+        return ai.status === "streaming"
+          ? { ...part, ai: { ...ai, ...appendChunk(ai, message.chunk) } }
+          : part;
+      case "cached":
+        return ai.status === "streaming"
+          ? {
+              ...part,
+              ai: {
+                ...ai,
+                savedAt: message.savedAt,
+                checkedActionItems: message.checkedActionItems,
+              },
+            }
+          : part;
+      case "done":
+        return ai.status === "streaming"
+          ? {
+              ...part,
+              ai: {
+                ...ai,
+                status: "done",
+                ...(message.cacheKey === undefined
+                  ? {}
+                  : { cacheKey: message.cacheKey }),
+              },
+            }
+          : part;
+      case "error":
+        return {
+          ...part,
+          awaitingText: false,
+          ai: errorState(message.code, message.retryAfterMs),
+        };
+    }
+  });
 }
 
 function appendChunk(
@@ -175,7 +247,14 @@ function appendChunk(
   }
 }
 
-/** Drives one reading view generation over a port to the background service worker. */
+export interface GenerateOptions {
+  /** "Summarize again": skip any saved summary. */
+  bypassCache?: boolean;
+  /** "Continue summarizing": start at this character of the article text. */
+  startChar?: number;
+}
+
+/** Drives reading view generations over a port to the background service worker. */
 export function useReadingView() {
   const locale = useLocale();
   const [state, dispatch] = useReducer(reducer, { status: "idle" });
@@ -191,10 +270,10 @@ export function useReadingView() {
   const generate = useCallback(
     async (
       readingLevel: ReadingLevel = "standard",
-      { bypassCache = false }: { bypassCache?: boolean } = {},
+      { bypassCache = false, startChar = 0 }: GenerateOptions = {},
     ) => {
       closePort();
-      dispatch({ type: "start", readingLevel });
+      dispatch({ type: "start", readingLevel, startChar });
 
       const tabId = await getActiveTabId();
       if (tabId === undefined) {
@@ -227,6 +306,7 @@ export function useReadingView() {
         locale,
         readingLevel,
         bypassCache,
+        startChar,
       };
       port.postMessage(request);
     },

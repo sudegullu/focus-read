@@ -14,6 +14,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { updateSettings } from "@/lib/settingsStorage";
 import { fieldClass, helpClass, labelClass } from "@/lib/styles";
 import { KeySection } from "./KeySection";
+import { InputLengthSection } from "./InputLengthSection";
 import { ModelSection } from "./ModelSection";
 import { ReadingSection } from "./ReadingSection";
 import { SavedSummariesSection } from "./SavedSummariesSection";
@@ -117,6 +118,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           provider={provider}
           settings={settings}
         />
+        <InputLengthSection provider={provider} settings={settings} />
       </Section>
 
       <Section title={t("settings.reading")}>

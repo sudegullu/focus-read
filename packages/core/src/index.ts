@@ -11,6 +11,7 @@ export type {
   AIProvider,
   GenerationOptions,
   KeyValidationResult,
+  ModelInfo,
   ModelListResult,
   ProviderDeps,
   ProviderId,
@@ -24,7 +25,8 @@ export {
   type SectionChunk,
   readingViewChunkSchema,
 } from "./ai/schemas/readingViewChunk";
-export { PROMPT_VERSION } from "./ai/prompts/v3";
+export { PROMPT_VERSION } from "./ai/prompts/v4";
+export { type OutputPlan, outputPlan } from "./ai/outputPlan";
 export {
   DEFAULT_PROVIDER_ID,
   type ProviderDescriptor,
@@ -62,7 +64,9 @@ export {
   DEFAULT_SETTINGS,
   LOCALE_SETTINGS,
   type LocaleSetting,
+  contextTokensFor,
   modelFor,
+  withModelContext,
   READING_FONTS,
   type ReadingFont,
   type ReadingPreferences,
@@ -89,6 +93,14 @@ export {
   focusEmphasis,
 } from "./transforms/focusEmphasis";
 export { readingProgress } from "./transforms/progress";
+export {
+  approximateWords,
+  contextBudgetChars,
+  type InputBudget,
+  inputBudget,
+  type InputLength,
+  INPUT_LENGTHS,
+} from "./context/inputBudget";
 export {
   focusRect,
   lineHeightPx,

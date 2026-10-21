@@ -1,4 +1,6 @@
 import {
+  contextTokensFor,
+  inputBudget,
   modelFor,
   panelToBackgroundSchema,
   PROVIDERS,
@@ -69,6 +71,13 @@ async function startReadingView(
   });
   const model = settings.models[settings.providerId];
   const resolvedModel = modelFor(settings, settings.providerId);
+  // Send as much of the article as the user chose, capped by the model's context window.
+  const budget = inputBudget(
+    settings.inputLength,
+    resolvedModel === undefined
+      ? undefined
+      : contextTokensFor(settings, settings.providerId, resolvedModel),
+  );
 
   await runReadingView(
     request,
@@ -77,6 +86,7 @@ async function startReadingView(
       getApiKey: () => getApiKey(provider.id),
       provider,
       ...(model === undefined ? {} : { model }),
+      maxInputChars: budget.chars,
       modelRequired: PROVIDERS[settings.providerId].defaultModel === undefined,
       ...(settings.saveSummaries && resolvedModel !== undefined
         ? {

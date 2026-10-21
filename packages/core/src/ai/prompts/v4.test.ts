@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { OUTPUT_LIMITS } from "../../constants";
+import { outputPlan } from "../outputPlan";
 import type { ReadingViewInput } from "../types";
-import { buildReadingViewMessages } from "./v3";
+import { buildReadingViewMessages } from "./v4";
 
 const input: ReadingViewInput = {
   title: "Node.js 17",
@@ -28,7 +28,7 @@ describe("buildReadingViewMessages", () => {
     expect(standardSystem?.content).not.toContain("SIMPLE version");
     expect(simpleSystem?.content).toContain("SIMPLE version");
     expect(simpleSystem?.content).toContain(
-      `at most ${String(OUTPUT_LIMITS.simple.section)} lines`,
+      `never more than ${String(outputPlan("simple", input.text.length).section)}`,
     );
     // The rule is repeated after the article, where models follow it more reliably.
     const content = simpleUser?.content ?? "";
@@ -47,6 +47,17 @@ describe("buildReadingViewMessages", () => {
     );
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("tells the model when it summarizes a later part", () => {
+    const [, first] = buildReadingViewMessages(input);
+    const [, later] = buildReadingViewMessages({
+      ...input,
+      continuation: { startPercent: 45 },
+    });
+
+    expect(first?.content).not.toContain("CONTINUATION");
+    expect(later?.content).toContain("starts about 45% into the article");
   });
 
   it("repeats the language rule after the article", () => {

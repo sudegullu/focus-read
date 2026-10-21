@@ -26,6 +26,8 @@ export const panelToBackgroundSchema = z.discriminatedUnion("type", [
     locale: z.enum(LOCALES),
     readingLevel: z.enum(READING_LEVELS).default("standard"),
     bypassCache: z.boolean().default(false),
+    /** "Continue summarizing": start at this character of the article text. */
+    startChar: z.number().int().nonnegative().default(0),
   }),
 ]);
 export type PanelToBackgroundMessage = z.infer<typeof panelToBackgroundSchema>;
@@ -35,8 +37,11 @@ export const backgroundToPanelSchema = z.discriminatedUnion("type", [
     type: z.literal("extracted"),
     title: z.string(),
     wordCount: z.number().int().nonnegative(),
-    /** Whether the AI only received the first part of `text`. */
+    /** Whether text remains after the part sent to the AI. */
     truncated: z.boolean(),
+    /** Where in `text` the part sent to the AI starts, and how long it is. */
+    sentStart: z.number().int().nonnegative(),
+    sentChars: z.number().int().nonnegative(),
     /** Full article text for the local reading view (never truncated). */
     text: z.string(),
     lang: z.string().optional(),
@@ -94,7 +99,15 @@ export const keyValidationResultSchema = z.discriminatedUnion("ok", [
 ]);
 
 export const modelListResultSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), models: z.array(z.string()) }),
+  z.object({
+    ok: z.literal(true),
+    models: z.array(
+      z.object({
+        id: z.string(),
+        contextTokens: z.number().int().positive().optional(),
+      }),
+    ),
+  }),
   providerFailureSchema,
 ]);
 

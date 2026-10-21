@@ -1,9 +1,9 @@
-import { type OutputLimits, OUTPUT_LIMITS } from "../../constants";
+import { type OutputPlan, outputPlan } from "../outputPlan";
 import type { Locale } from "../../i18n";
 import type { ChatMessage, ReadingLevel, ReadingViewInput } from "../types";
 
 /** Stored with cached results: bump whenever the prompt or output shape changes. */
-export const PROMPT_VERSION = "v3";
+export const PROMPT_VERSION = "v4";
 
 /** English names work best in instructions, even when the output language differs. */
 const LANGUAGE_NAMES: Record<Locale, string> = {
@@ -21,7 +21,7 @@ const STYLE: Record<ReadingLevel, string> = {
 function systemPrompt(
   language: string,
   level: ReadingLevel,
-  limits: OutputLimits,
+  limits: OutputPlan,
 ): string {
   const words = limits.sentenceWords;
   return `You help people with ADHD read web pages. Turn the article into a short, scannable reading guide.
@@ -37,7 +37,7 @@ Write the parts in this order:
    Only real actions from the article, at most ${limits.actionItem}. If there are none, write no action item lines.
    Start each with a verb, at most ${Math.min(words, 15)} words.
 
-3. Sections: at most ${limits.section} lines, one per main part of the article, in the article's order.
+3. Sections: about ${limits.targetSections} lines (never more than ${limits.section}), one per main part of the article, in the article's order. Cover the whole article evenly, not just its beginning.
    "title": a short, clear heading (follow the article's headings when it has them).
    "summary": 1 or 2 short sentences, each at most ${words} words.
    "keyPoints": 1 to ${limits.keyPointsPerSection} concrete facts, steps or takeaways; each at most ${Math.min(words, 15)} words.
@@ -72,13 +72,16 @@ export function buildReadingViewMessages(
     .join("\n");
 
   const language = LANGUAGE_NAMES[input.outputLocale];
-  const limits = OUTPUT_LIMITS[input.readingLevel];
+  const limits = outputPlan(input.readingLevel, input.text.length);
   // Repeated after the article: models follow the most recent instruction more reliably.
   // In testing, a system-prompt-only rule was ignored for both language and simplicity.
   const reminders = [
     `Write every "text", "title", "summary", "keyPoints", "term" and "explanation" value in ${language}. Keep the JSON keys and "type" values in English.`,
     input.readingLevel === "simple"
-      ? `SIMPLE VERSION: at most ${String(limits.tldr)} TL;DR lines, ${String(limits.section)} sections and ${String(limits.keyPointsPerSection)} key points per section. Every sentence at most ${String(limits.sentenceWords)} words, in everyday words.`
+      ? `SIMPLE VERSION: at most ${String(limits.tldr)} TL;DR lines, about ${String(limits.targetSections)} sections and ${String(limits.keyPointsPerSection)} key points per section. Every sentence at most ${String(limits.sentenceWords)} words, in everyday words.`
+      : undefined,
+    input.continuation
+      ? `CONTINUATION: this text starts about ${String(input.continuation.startPercent)}% into the article, and the earlier part was already summarized. Summarize only this part: the TL;DR is about this part, and the sections start where this text starts. Do not restate the article's introduction.`
       : undefined,
   ]
     .filter((line) => line !== undefined)

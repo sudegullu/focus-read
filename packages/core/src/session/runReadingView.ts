@@ -1,5 +1,5 @@
 import { MAX_INPUT_CHARS } from "../constants";
-import { PROMPT_VERSION } from "../ai/prompts/v3";
+import { PROMPT_VERSION } from "../ai/prompts/v4";
 import type { ReadingViewChunk } from "../ai/schemas/readingViewChunk";
 import { type CachedSummary, summaryCacheKey } from "../cache/summaryCache";
 import { AIProviderError, isAbortError } from "../ai/errors";
@@ -44,6 +44,8 @@ export interface ReadingViewRequest {
   readingLevel: ReadingLevel;
   /** "Summarize again": skip any saved summary and ask the AI. */
   bypassCache?: boolean;
+  /** "Continue summarizing": start at this character of the article text. */
+  startChar?: number;
 }
 
 /**
@@ -52,7 +54,13 @@ export interface ReadingViewRequest {
  * Never throws.
  */
 export async function runReadingView(
-  { tabId, locale, readingLevel, bypassCache = false }: ReadingViewRequest,
+  {
+    tabId,
+    locale,
+    readingLevel,
+    bypassCache = false,
+    startChar = 0,
+  }: ReadingViewRequest,
   deps: ReadingViewSessionDeps,
   signal: AbortSignal,
 ): Promise<void> {
@@ -79,15 +87,33 @@ export async function runReadingView(
     }
 
     const { article } = result.data;
+    // Continuing starts where the previous part stopped, skipping the gap between parts.
+    const rest = article.text.slice(Math.min(startChar, article.text.length));
+    const sentStart =
+      Math.min(startChar, article.text.length) +
+      (rest.length - rest.trimStart().length);
     const { text, truncated } = truncateText(
-      article.text,
+      rest.trimStart(),
       deps.maxInputChars ?? MAX_INPUT_CHARS,
     );
+    const PERCENT = 100;
+    const continuation =
+      sentStart > 0
+        ? {
+            continuation: {
+              startPercent: Math.round(
+                (sentStart / article.text.length) * PERCENT,
+              ),
+            },
+          }
+        : {};
     emit({
       type: "extracted",
       title: article.title,
       wordCount: article.wordCount,
       truncated,
+      sentStart,
+      sentChars: text.length,
       text: article.text,
       ...(article.lang === undefined ? {} : { lang: article.lang }),
     });
@@ -136,6 +162,7 @@ export async function runReadingView(
         lang: article.lang,
         outputLocale: locale,
         readingLevel,
+        ...continuation,
       },
       deps.model === undefined
         ? { apiKey, signal }

@@ -31,7 +31,9 @@ export const en = {
   "panel.keyPoints": "Key points",
   "panel.readingTime": "{minutes} min read",
   "panel.truncated":
-    "This page is long, so only the first part was summarized.",
+    "So far the AI has summarized the first {percent}% of this page.",
+  "panel.continue": "Summarize the rest",
+  "panel.partHeading": "Part {n} · {from}–{to}% of the text",
 
   "key.heading": "Add your {provider} API key",
   "key.description":
@@ -104,6 +106,18 @@ export const en = {
   "settings.shortcutOpenPanel": "Open FocusRead",
   "settings.shortcutNone": "Not set",
   "settings.shortcutsChange": "Change shortcuts in Chrome",
+  "settings.contextKnown": "Context window: {tokens} tokens.",
+  "settings.contextUnknown":
+    "Context window not reported; FocusRead assumes {tokens} tokens to be safe.",
+  "settings.inputLength": "Long articles",
+  "settings.inputLengthShort": "Short: up to about {words} words (fastest)",
+  "settings.inputLengthMedium": "Medium: up to about {words} words",
+  "settings.inputLengthLong": "Long: up to about {words} words",
+  "settings.inputLengthMax": "Very long: up to about {words} words (slowest)",
+  "settings.inputLengthHelp":
+    "How much of a long article the AI reads. More text means slower answers and, on paid keys, higher cost. Free tiers can time out with very long text.",
+  "settings.inputLimitedByModel":
+    "This model can only take about {words} words, so longer articles are cut there.",
   "settings.save": "Save",
   "settings.saved": "Saved.",
   "key.storageNote":

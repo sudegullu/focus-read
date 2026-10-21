@@ -132,6 +132,9 @@ All pure functions in `core/transforms`, rendered by the side panel. Zero networ
 - [x] Invalid output → one retry → graceful error (no retry once anything was shown)
 - [x] UI: TL;DR, action-item checklist, sections, key terms, "Explain more simply" / back to normal
 - [x] Saved summaries in `storage.local`: key = SHA-256 of provider, model, prompt version, language, level and input text; 50 entries / ~1 MB / 30 days, LRU; ticks saved; "Summarize again" bypasses; switch + delete in settings
+- [x] Context-aware input size: per-model context windows (curated + learned from live model lists), "Long articles" setting (12k/30k/60k/120k chars) capped by the model; panel shows the share sent
+- [x] Summary size grows with the article (output plan: ~1 section per 350 words, 3–20; answer limit up to 16k tokens); prompt v4
+- [x] Very long articles: "Summarize the rest" continues from where the last part stopped; parts stack below, each saved separately
 - [ ] Test with 5+ ADHD users; collect feedback on length, tone, layout
 
 **Exit:** full reading view on 10 fixture articles; schema tests pass; user feedback recorded.

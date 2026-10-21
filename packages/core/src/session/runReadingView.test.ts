@@ -26,6 +26,8 @@ const EXTRACTED = {
   title: "Title",
   wordCount: 2,
   truncated: false,
+  sentStart: 0,
+  sentChars: "Article text.".length,
   text: "Article text.",
   lang: "en",
 } as const;
@@ -157,6 +159,57 @@ describe("runReadingView with saved summaries", () => {
 
     expect(messages.at(-1)).toEqual({ type: "done" });
     expect(onError).toHaveBeenCalled();
+  });
+});
+
+describe("runReadingView continuing a long article", () => {
+  const article = "First part.\n\nSecond part.\n\nThird part.";
+
+  it("sends the next part, starting where the previous one stopped", async () => {
+    let received: ReadingViewInput | undefined;
+    const messages: BackgroundToPanelMessage[] = [];
+    const deps: ReadingViewSessionDeps = {
+      extract: () => Promise.resolve(okExtraction(article)),
+      getApiKey: () => Promise.resolve("key"),
+      provider: fakeProvider((input) => {
+        received = input;
+        return fromArray([{ type: "tldr", text: "Part" }]);
+      }),
+      emit: (message) => messages.push(message),
+      maxInputChars: 14,
+    };
+
+    await runReadingView(
+      {
+        tabId: 1,
+        locale: "en",
+        readingLevel: "standard",
+        startChar: "First part.".length,
+      },
+      deps,
+      new AbortController().signal,
+    );
+
+    expect(received?.text).toBe("Second part.");
+    expect(received?.continuation?.startPercent).toBeGreaterThan(0);
+    expect(messages[0]).toMatchObject({
+      type: "extracted",
+      sentStart: "First part.\n\n".length,
+      sentChars: "Second part.".length,
+      truncated: true,
+    });
+  });
+
+  it("does not mark the first part as a continuation", async () => {
+    let received: ReadingViewInput | undefined;
+    await run({
+      provider: fakeProvider((input) => {
+        received = input;
+        return fromArray([]);
+      }),
+    });
+
+    expect(received?.continuation).toBeUndefined();
   });
 });
 

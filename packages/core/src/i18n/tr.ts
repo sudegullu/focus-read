@@ -32,7 +32,10 @@ export const tr: Record<MessageKey, string> = {
   "panel.sectionsHeading": "Bölüm bölüm",
   "panel.keyPoints": "Önemli noktalar",
   "panel.readingTime": "{minutes} dk okuma",
-  "panel.truncated": "Bu sayfa uzun, bu yüzden yalnızca ilk kısmı özetlendi.",
+  "panel.truncated":
+    "Yapay zekâ şimdiye kadar bu sayfanın ilk %{percent} kısmını özetledi.",
+  "panel.continue": "Devamını özetle",
+  "panel.partHeading": "Bölüm {n} · metnin %{from}–{to} arası",
 
   "key.heading": "{provider} API anahtarını ekle",
   "key.description":
@@ -106,6 +109,20 @@ export const tr: Record<MessageKey, string> = {
   "settings.shortcutOpenPanel": "FocusRead'i aç",
   "settings.shortcutNone": "Atanmadı",
   "settings.shortcutsChange": "Kısayolları Chrome'da değiştir",
+  "settings.contextKnown": "Bağlam penceresi: {tokens} token.",
+  "settings.contextUnknown":
+    "Bağlam penceresi bildirilmedi; FocusRead güvenli olması için {tokens} token kabul ediyor.",
+  "settings.inputLength": "Uzun makaleler",
+  "settings.inputLengthShort":
+    "Kısa: yaklaşık {words} kelimeye kadar (en hızlı)",
+  "settings.inputLengthMedium": "Orta: yaklaşık {words} kelimeye kadar",
+  "settings.inputLengthLong": "Uzun: yaklaşık {words} kelimeye kadar",
+  "settings.inputLengthMax":
+    "Çok uzun: yaklaşık {words} kelimeye kadar (en yavaş)",
+  "settings.inputLengthHelp":
+    "Uzun bir makalenin ne kadarının yapay zekâya gönderileceği. Daha fazla metin daha yavaş yanıt ve ücretli anahtarlarda daha yüksek maliyet demektir. Ücretsiz katmanlar çok uzun metinde zaman aşımına uğrayabilir.",
+  "settings.inputLimitedByModel":
+    "Bu model yalnızca yaklaşık {words} kelime alabiliyor; daha uzun makaleler orada kesilir.",
   "settings.save": "Kaydet",
   "settings.saved": "Kaydedildi.",
   "key.storageNote":
