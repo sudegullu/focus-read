@@ -51,6 +51,8 @@ export const tr: Record<MessageKey, string> = {
     "FocusRead'de {provider} için varsayılan model yok. Anahtarının kullanabildiği modelleri yükle, sonra birini seç.",
   "settings.noticeGeminiFreeTier":
     "Gemini'nin ücretsiz katmanında Google, gönderdiklerini ürünlerini geliştirmek için kullanabilir. Okuduğun sayfalar özelse ücretli bir anahtar kullan.",
+  "settings.noticeOpenRouter":
+    "OpenRouter metnini seçtiğin modeli barındıran şirkete iletir. Ücretsiz modellerin sağlayıcıları bu metni saklayabilir veya kullanabilir.",
   "settings.save": "Kaydet",
   "settings.saved": "Kaydedildi.",
   "key.storageNote":

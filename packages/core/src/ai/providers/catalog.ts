@@ -14,6 +14,10 @@ export const GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b";
 export const ANTHROPIC_HOST_PERMISSION = "https://api.anthropic.com/*";
 export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-5-5";
 
+export const OPENROUTER_HOST_PERMISSION = "https://openrouter.ai/*";
+/** Free (":free"), multilingual, and answers without hidden reasoning. Checked in the live list. */
+export const OPENROUTER_DEFAULT_MODEL = "google/gemma-4-31b-it:free";
+
 export const OPENAI_HOST_PERMISSION = "https://api.openai.com/*";
 export const GEMINI_HOST_PERMISSION =
   "https://generativelanguage.googleapis.com/*";
@@ -84,6 +88,20 @@ export const PROVIDERS: Record<ProviderId, ProviderDescriptor> = {
     keyUrl: "https://aistudio.google.com/apikey",
     models: [],
     noticeKey: "settings.noticeGeminiFreeTier",
+  },
+  openrouter: {
+    id: "openrouter",
+    label: "OpenRouter",
+    free: true,
+    hostPermission: OPENROUTER_HOST_PERMISSION,
+    keyUrl: "https://openrouter.ai/settings/keys",
+    defaultModel: OPENROUTER_DEFAULT_MODEL,
+    models: [
+      OPENROUTER_DEFAULT_MODEL,
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3.5-lightning:free",
+    ],
+    noticeKey: "settings.noticeOpenRouter",
   },
 };
 

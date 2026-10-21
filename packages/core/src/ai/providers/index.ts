@@ -5,6 +5,7 @@ import { createGeminiProvider } from "./gemini";
 import { createGroqProvider } from "./groq";
 import { createNvidiaProvider } from "./nvidia";
 import { createOpenAIProvider } from "./openai";
+import { createOpenRouterProvider } from "./openrouter";
 
 export { NVIDIA_BASE_URL } from "./nvidia";
 
@@ -14,6 +15,7 @@ const FACTORIES: Record<ProviderId, (deps: ProviderDeps) => AIProvider> = {
   anthropic: createAnthropicProvider,
   openai: createOpenAIProvider,
   gemini: createGeminiProvider,
+  openrouter: createOpenRouterProvider,
 };
 
 export function createProvider(id: ProviderId, deps: ProviderDeps): AIProvider {

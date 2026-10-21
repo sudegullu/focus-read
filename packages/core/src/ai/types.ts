@@ -6,6 +6,7 @@ export const PROVIDER_IDS = [
   "nvidia",
   "groq",
   "gemini",
+  "openrouter",
   "anthropic",
   "openai",
 ] as const;

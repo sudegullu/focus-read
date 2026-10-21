@@ -37,8 +37,9 @@ export interface OpenAICompatibleConfig {
   /**
    * How to check a key. "models" (default) lists models: free, but only meaningful when
    * the list requires auth. "completion" sends a 1-token request to `defaultModel`.
+   * `{ getPath }` calls an authenticated GET endpoint (e.g. key info) that costs nothing.
    */
-  validateWith?: "models" | "completion";
+  validateWith?: "models" | "completion" | { getPath: string };
   /** Newer OpenAI models reject `max_tokens` and expect `max_completion_tokens`. */
   tokenLimitField?: "max_tokens" | "max_completion_tokens";
   /** Reasoning models reject custom sampling; set false to omit `temperature`. */
@@ -131,6 +132,29 @@ export function createOpenAICompatibleProvider(
     }
   }
 
+  async function validateWithGet(
+    key: string,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<KeyValidationResult> {
+    const idle = createIdleTimeout(KEY_VALIDATION_TIMEOUT_MS, signal);
+    try {
+      const response = await deps.fetch(`${config.baseUrl}${path}`, {
+        headers: { Authorization: `Bearer ${key}` },
+        signal: idle.signal,
+      });
+      if (!response.ok) throw await errorFromResponse(response);
+      await response.body?.cancel();
+      return { ok: true };
+    } catch (error) {
+      const providerError = toProviderError(error, idle.timedOut);
+      if (!(providerError instanceof AIProviderError)) throw providerError;
+      return toFailure(providerError);
+    } finally {
+      idle.dispose();
+    }
+  }
+
   async function validateWithCompletion(
     key: string,
     model: string,
@@ -167,8 +191,12 @@ export function createOpenAICompatibleProvider(
       key: string,
       signal?: AbortSignal,
     ): Promise<KeyValidationResult> {
-      if (config.validateWith === "completion" && config.defaultModel) {
+      const method = config.validateWith ?? "models";
+      if (method === "completion" && config.defaultModel) {
         return validateWithCompletion(key, config.defaultModel, signal);
+      }
+      if (typeof method === "object") {
+        return validateWithGet(key, method.getPath, signal);
       }
       const result = await this.listModels(key, signal);
       return result.ok ? { ok: true } : result;

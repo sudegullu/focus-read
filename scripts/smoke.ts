@@ -1,7 +1,7 @@
 /**
  * Diagnostics against live AI providers, outside the extension.
  *
- *   bun run smoke <url> [--provider nvidia|groq|gemini|anthropic|openai] [--model <id>]
+ *   bun run smoke <url> [--provider nvidia|groq|gemini|openrouter|anthropic|openai] [--model <id>]
  *                       [--max-chars <n>] [--locale en|tr] [--raw]
  *     Runs the real reading view pipeline (extraction → prompt → provider → JSON Lines).
  *     --raw also prints the model's raw output for each attempt.
@@ -59,6 +59,7 @@ const API_KEY_ENV: Record<ProviderId, string> = {
   anthropic: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
   gemini: "GEMINI_API_KEY",
+  openrouter: "OPENROUTER_API_KEY",
 };
 
 function isProviderId(value: string | undefined): value is ProviderId {
@@ -306,7 +307,7 @@ async function main() {
   }
   if (!args.url) {
     console.error(
-      "Usage: bun run smoke <url> [--provider nvidia|groq|gemini|anthropic|openai] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --list-models | --ping",
+      "Usage: bun run smoke <url> [--provider nvidia|groq|gemini|openrouter|anthropic|openai] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --list-models | --ping",
     );
     process.exit(1);
   }

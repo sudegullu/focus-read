@@ -49,6 +49,8 @@ export const en = {
     "{provider} has no default model in FocusRead. Load the models your key can use, then pick one.",
   "settings.noticeGeminiFreeTier":
     "On Gemini's free tier, Google may use what you send to improve its products. Use a paid key if the pages you read are private.",
+  "settings.noticeOpenRouter":
+    "OpenRouter passes your text to the company that hosts the model you pick. Hosts of free models may store or use it.",
   "settings.save": "Save",
   "settings.saved": "Saved.",
   "key.storageNote":
