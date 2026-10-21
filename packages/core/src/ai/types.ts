@@ -1,3 +1,4 @@
+import type { Locale } from "../i18n";
 import type { AIErrorCode } from "./errors";
 import type { ReadingViewChunk } from "./schemas/readingViewChunk";
 
@@ -10,6 +11,8 @@ export interface ReadingViewInput {
   title: string;
   text: string;
   lang: string | undefined;
+  /** Language every generated text must be written in (the user's UI language). */
+  outputLocale: Locale;
 }
 
 export interface GenerationOptions {

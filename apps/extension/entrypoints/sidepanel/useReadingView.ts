@@ -4,7 +4,9 @@ import {
   backgroundToPanelSchema,
   type PanelToBackgroundMessage,
   READING_VIEW_PORT,
+  type SectionChunk,
 } from "@focusread/core";
+import { useLocale } from "@focusread/ui";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { browser, type Browser } from "wxt/browser";
 import { getActiveTabId } from "@/lib/browserApi";
@@ -14,6 +16,7 @@ export interface ReadingViewContent {
   wordCount: number;
   truncated: boolean;
   tldr: string[];
+  sections: SectionChunk[];
 }
 
 export type ReadingViewState =
@@ -52,10 +55,15 @@ function applyMessage(
         wordCount: message.wordCount,
         truncated: message.truncated,
         tldr: [],
+        sections: [],
       };
-    case "chunk":
+    case "chunk": {
       if (state.status !== "streaming") return state;
-      return { ...state, tldr: [...state.tldr, message.chunk.text] };
+      const { chunk } = message;
+      return chunk.type === "tldr"
+        ? { ...state, tldr: [...state.tldr, chunk.text] }
+        : { ...state, sections: [...state.sections, chunk] };
+    }
     case "keepalive":
       return state;
     case "done":
@@ -75,6 +83,7 @@ function applyMessage(
 
 /** Drives one reading view generation over a port to the background service worker. */
 export function useReadingView() {
+  const locale = useLocale();
   const [state, dispatch] = useReducer(reducer, { status: "idle" });
   const portRef = useRef<Browser.runtime.Port | undefined>(undefined);
 
@@ -114,9 +123,13 @@ export function useReadingView() {
       dispatch({ type: "disconnected" });
     });
 
-    const request: PanelToBackgroundMessage = { type: "generate", tabId };
+    const request: PanelToBackgroundMessage = {
+      type: "generate",
+      tabId,
+      locale,
+    };
     port.postMessage(request);
-  }, [closePort]);
+  }, [closePort, locale]);
 
   return { state, generate };
 }

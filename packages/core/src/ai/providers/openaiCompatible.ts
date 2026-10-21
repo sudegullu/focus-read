@@ -25,6 +25,8 @@ export interface OpenAICompatibleConfig {
   id: ProviderId;
   baseUrl: string;
   defaultModel: string;
+  /** Provider-specific request fields merged into every chat completion request. */
+  extraBody?: Record<string, unknown>;
 }
 
 const STREAM_DONE = "[DONE]";
@@ -77,6 +79,7 @@ export function createOpenAICompatibleProvider(
       const response = await post(
         "/chat/completions",
         {
+          ...config.extraBody,
           model: options.model ?? config.defaultModel,
           messages,
           stream: true,

@@ -1,6 +1,7 @@
 import { MAX_INPUT_CHARS } from "../constants";
 import { AIProviderError, isAbortError } from "../ai/errors";
 import type { AIProvider } from "../ai/types";
+import type { Locale } from "../i18n";
 import { truncateText } from "../extraction/truncate";
 import {
   type BackgroundToPanelMessage,
@@ -19,9 +20,15 @@ export interface ReadingViewSessionDeps {
   maxInputChars?: number;
 }
 
+export interface ReadingViewRequest {
+  tabId: number;
+  /** Language for all generated text. */
+  locale: Locale;
+}
+
 /** Extracts the page in `tabId`, then streams a reading view to `emit`. Never throws. */
 export async function runReadingView(
-  tabId: number,
+  { tabId, locale }: ReadingViewRequest,
   deps: ReadingViewSessionDeps,
   signal: AbortSignal,
 ): Promise<void> {
@@ -66,7 +73,7 @@ export async function runReadingView(
     });
 
     const chunks = deps.provider.generateReadingView(
-      { title: article.title, text, lang: article.lang },
+      { title: article.title, text, lang: article.lang, outputLocale: locale },
       { apiKey, signal },
     );
     for await (const chunk of chunks) emit({ type: "chunk", chunk });

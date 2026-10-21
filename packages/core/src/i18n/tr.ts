@@ -5,6 +5,8 @@ export const tr: Record<MessageKey, string> = {
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
   "panel.tldrHeading": "Özet",
+  "panel.sectionsHeading": "Bölüm bölüm",
+  "panel.keyPoints": "Önemli noktalar",
   "panel.readingTime": "{minutes} dk okuma",
   "panel.truncated": "Bu sayfa uzun, bu yüzden yalnızca ilk kısmı özetlendi.",
 

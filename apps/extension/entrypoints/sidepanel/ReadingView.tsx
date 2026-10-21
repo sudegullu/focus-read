@@ -94,9 +94,37 @@ export function ReadingView({
               <li key={index}>{item}</li>
             ))}
           </ul>
-          {state.status === "streaming" && state.tldr.length === 0 && (
-            <Skeleton />
+          {state.sections.length > 0 && (
+            <>
+              <h3 className="mt-2 text-sm font-semibold tracking-wide uppercase">
+                {t("panel.sectionsHeading")}
+              </h3>
+              <ol className="flex flex-col gap-5" aria-live="polite">
+                {state.sections.map((section, index) => (
+                  <li
+                    key={index}
+                    className="flex flex-col gap-1.5 border-l-2 border-primary/40 pl-3"
+                  >
+                    <h4 className="leading-snug font-semibold">
+                      {section.title}
+                    </h4>
+                    <p className="leading-relaxed">{section.summary}</p>
+                    {section.keyPoints.length > 0 && (
+                      <ul
+                        aria-label={t("panel.keyPoints")}
+                        className="flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed"
+                      >
+                        {section.keyPoints.map((point, pointIndex) => (
+                          <li key={pointIndex}>{point}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
+          {state.status === "streaming" && <Skeleton />}
           {state.status === "done" && (
             <button type="button" onClick={onGenerate} className={buttonClass}>
               {t("panel.tryAgain")}

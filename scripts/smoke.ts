@@ -1,7 +1,7 @@
 /**
  * Diagnostics against the live NVIDIA API, outside the extension.
  *
- *   bun run smoke <url> [--model <id>] [--max-chars <n>] [--raw]
+ *   bun run smoke <url> [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw]
  *     Runs the real reading view pipeline (extraction → prompt → provider → JSON Lines).
  *     --raw also prints the model's raw output for each attempt.
  *
@@ -14,6 +14,8 @@ import {
   type AIProvider,
   AIProviderError,
   DEFAULT_PROVIDER_ID,
+  detectLocale,
+  type Locale,
   NVIDIA_BASE_URL,
   NVIDIA_DEFAULT_MODEL,
   PROVIDERS,
@@ -49,6 +51,7 @@ interface Args {
   maxChars: number | undefined;
   ping: boolean;
   raw: boolean;
+  locale: Locale;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -57,12 +60,14 @@ function parseArgs(argv: string[]): Args {
     model: undefined,
     maxChars: undefined,
     ping: false,
+    locale: "en",
     raw: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--ping") args.ping = true;
     else if (arg === "--raw") args.raw = true;
+    else if (arg === "--locale") args.locale = detectLocale([argv[++i] ?? ""]);
     else if (arg === "--model") args.model = argv[++i];
     else if (arg === "--max-chars") args.maxChars = Number(argv[++i]);
     else if (arg !== undefined && !arg.startsWith("--")) args.url = arg;
@@ -181,6 +186,7 @@ async function readingView(
   model: string | undefined,
   maxChars: number | undefined,
   raw: boolean,
+  locale: Locale,
 ): Promise<boolean> {
   const document = await loadPage(url);
   const base = PROVIDERS[DEFAULT_PROVIDER_ID].create({
@@ -197,7 +203,7 @@ async function readingView(
 
   let failed = false;
   await runReadingView(
-    0,
+    { tabId: 0, locale },
     {
       extract: () => Promise.resolve(extractArticle(document)),
       getApiKey: () => Promise.resolve(apiKey),
@@ -211,7 +217,13 @@ async function readingView(
             );
             break;
           case "chunk":
-            log(`TL;DR • ${message.chunk.text}`);
+            if (message.chunk.type === "tldr") {
+              log(`TL;DR • ${message.chunk.text}`);
+            } else {
+              log(`SECTION ${message.chunk.title} — ${message.chunk.summary}`);
+              for (const point of message.chunk.keyPoints)
+                log(`    - ${point}`);
+            }
             break;
           case "done":
             log("Done");
@@ -248,7 +260,7 @@ async function main() {
   }
   if (!args.url) {
     console.error(
-      "Usage: bun run smoke <url> [--model <id>] [--max-chars <n>] [--raw] | --ping",
+      "Usage: bun run smoke <url> [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --ping",
     );
     process.exit(1);
   }
@@ -258,6 +270,7 @@ async function main() {
     args.model,
     args.maxChars,
     args.raw,
+    args.locale,
   );
   process.exit(ok ? 0 : 1);
 }

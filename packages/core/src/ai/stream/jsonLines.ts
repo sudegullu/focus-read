@@ -1,39 +1,67 @@
 import type { z } from "zod";
 
-const CODE_FENCE = /^```/;
-
-/** Splits streamed text deltas into complete, trimmed, non-empty lines. */
-export async function* splitLines(
+/**
+ * Extracts complete top-level `{...}` objects from streamed text, wherever they appear:
+ * one per line (JSON Lines), several per line, pretty-printed across lines, or inside a
+ * `[...]` array. Prose and code fences outside objects are ignored.
+ *
+ * Reading view objects never nest, so a `{` inside an unfinished object means that object
+ * was malformed; it is dropped and scanning restarts there, so one bad object cannot
+ * swallow the rest of the stream.
+ */
+export async function* extractJsonObjects(
   deltas: AsyncIterable<string>,
 ): AsyncGenerator<string> {
-  let buffer = "";
+  let current = "";
+  let inObject = false;
+  let inString = false;
+  let escaped = false;
+
   for await (const delta of deltas) {
-    buffer += delta;
-    let newline = buffer.indexOf("\n");
-    while (newline !== -1) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (line !== "") yield line;
-      newline = buffer.indexOf("\n");
+    for (const char of delta) {
+      if (!inObject) {
+        if (char === "{") {
+          inObject = true;
+          current = "{";
+        }
+        continue;
+      }
+
+      if (inString) {
+        current += char;
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+
+      if (char === "{") {
+        current = "{";
+        continue;
+      }
+      current += char;
+      if (char === '"') inString = true;
+      else if (char === "}") {
+        yield current;
+        inObject = false;
+        current = "";
+      }
     }
   }
-  const last = buffer.trim();
-  if (last !== "") yield last;
 }
 
 /**
- * Parses a JSON Lines stream, yielding only lines that are valid JSON and match `schema`.
- * Malformed lines and Markdown code fences (which models sometimes add) are skipped.
+ * Parses streamed model output into objects that are valid JSON and match `schema`.
+ * Anything else is skipped.
  */
-export async function* parseJsonLines<T>(
+export async function* parseJsonStream<T>(
   deltas: AsyncIterable<string>,
   schema: z.ZodType<T>,
 ): AsyncGenerator<T> {
-  for await (const line of splitLines(deltas)) {
-    if (CODE_FENCE.test(line)) continue;
+  for await (const candidate of extractJsonObjects(deltas)) {
     let value: unknown;
     try {
-      value = JSON.parse(line);
+      value = JSON.parse(candidate);
     } catch {
       continue;
     }

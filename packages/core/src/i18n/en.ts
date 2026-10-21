@@ -3,6 +3,8 @@ export const en = {
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",
   "panel.tldrHeading": "TL;DR",
+  "panel.sectionsHeading": "Section by section",
+  "panel.keyPoints": "Key points",
   "panel.readingTime": "{minutes} min read",
   "panel.truncated":
     "This page is long, so only the first part was summarized.",

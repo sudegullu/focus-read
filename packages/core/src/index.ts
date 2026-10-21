@@ -17,15 +17,20 @@ export type {
 } from "./ai/types";
 export {
   type ReadingViewChunk,
+  type SectionChunk,
   readingViewChunkSchema,
 } from "./ai/schemas/readingViewChunk";
-export { PROMPT_VERSION } from "./ai/prompts/v1";
+export { PROMPT_VERSION } from "./ai/prompts/v2";
 export {
   DEFAULT_PROVIDER_ID,
   type ProviderDescriptor,
   PROVIDERS,
 } from "./ai/providers/registry";
-export { NVIDIA_BASE_URL, NVIDIA_DEFAULT_MODEL } from "./ai/providers/nvidia";
+export {
+  createNvidiaProvider,
+  NVIDIA_BASE_URL,
+  NVIDIA_DEFAULT_MODEL,
+} from "./ai/providers/nvidia";
 
 export {
   APP_ERROR_CODES,
@@ -39,6 +44,7 @@ export {
 
 export {
   runReadingView,
+  type ReadingViewRequest,
   type ReadingViewSessionDeps,
 } from "./session/runReadingView";
 export { estimateReadingMinutes } from "./transforms/readingTime";

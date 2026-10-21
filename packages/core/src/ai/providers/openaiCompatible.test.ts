@@ -16,8 +16,11 @@ const input: ReadingViewInput = {
   title: "Title",
   text: "Article body.",
   lang: "en",
+  outputLocale: "en",
 };
 const tldr = (text: string) => `${JSON.stringify({ type: "tldr", text })}\n`;
+const section = (title: string, keyPoints: string[] = []) =>
+  `${JSON.stringify({ type: "section", title, summary: `${title} summary.`, keyPoints })}\n`;
 
 function setup(
   handler: (init: RequestInit | undefined) => Response | Promise<Response>,
@@ -72,7 +75,11 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
       "Bearer nvapi-test",
     );
     const body: unknown = JSON.parse(requestBody(init));
-    expect(body).toMatchObject({ model: NVIDIA_DEFAULT_MODEL, stream: true });
+    expect(body).toMatchObject({
+      model: NVIDIA_DEFAULT_MODEL,
+      stream: true,
+      chat_template_kwargs: { enable_thinking: false },
+    });
   });
 
   it("streams TL;DR chunks parsed from deltas split mid-line", async () => {
@@ -102,6 +109,39 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
       provider.generateReadingView(input, { apiKey: "key" }),
     );
     expect(chunks).toHaveLength(3);
+  });
+
+  it("streams sections after the TL;DR", async () => {
+    const { provider } = setup(() =>
+      streamingResponse(
+        openAIStream([tldr("Gist"), section("Setup", ["Install it"])]),
+      ),
+    );
+
+    expect(
+      await collect(provider.generateReadingView(input, { apiKey: "key" })),
+    ).toEqual([
+      { type: "tldr", text: "Gist" },
+      {
+        type: "section",
+        title: "Setup",
+        summary: "Setup summary.",
+        keyPoints: ["Install it"],
+      },
+    ]);
+  });
+
+  it("does not retry once something was shown, even without a TL;DR", async () => {
+    const { fetch, provider } = setup(() =>
+      streamingResponse(openAIStream([section("Only section")])),
+    );
+
+    const chunks = await collect(
+      provider.generateReadingView(input, { apiKey: "key" }),
+    );
+
+    expect(chunks).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("retries once when the output has no usable TL;DR, then succeeds", async () => {

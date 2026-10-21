@@ -29,8 +29,8 @@ export const SERVICE_WORKER_KEEPALIVE_MS = 20_000;
 export const KEY_VALIDATION_TIMEOUT_MS = 15_000;
 
 /**
- * Upper bound on tokens the model may generate for one reading view. Includes hidden
- * reasoning on reasoning models, which alone used ~1k tokens in testing.
+ * Upper bound on tokens the model may generate for one reading view. A full reading view
+ * (TL;DR + sections) used well under this with reasoning off; the cap stops runaway output.
  */
 export const MAX_OUTPUT_TOKENS = 4_096;
 
@@ -42,6 +42,12 @@ export const MAX_INVALID_OUTPUT_RETRIES = 1;
 
 /** Maximum TL;DR bullets shown, even if the model returns more. */
 export const MAX_TLDR_ITEMS = 3;
+
+/** Maximum sections shown, even if the model returns more. */
+export const MAX_SECTIONS = 10;
+
+/** Maximum key points kept per section. */
+export const MAX_KEY_POINTS_PER_SECTION = 4;
 
 /** Maximum characters accepted for a single text field in model output. */
 export const MAX_CHUNK_TEXT_CHARS = 600;

@@ -48,7 +48,7 @@ export function handleReadingViewPort(port: Browser.runtime.Port): void {
     }, SERVICE_WORKER_KEEPALIVE_MS);
 
     void runReadingView(
-      message.data.tabId,
+      message.data,
       {
         extract: extractWithDiagnostics,
         getApiKey: () => getApiKey(provider.id),

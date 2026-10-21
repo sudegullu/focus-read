@@ -67,6 +67,12 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 - [x] Temporary key entry in the side panel (`storage.local`, requests host permission on save), replaced in Phase 2
 - [x] [core] `i18n/` with EN + TR dictionaries, browser-language detection; [ui] `I18nProvider` + `useT()` (runtime switch still Phase 2)
 
+### 1e. Pulled forward: sections + output language
+
+- [x] [core] `section` chunk (title, summary, key points), prompt v2 (TL;DR first, then sections in article order)
+- [x] [core] All generated text in the UI language (panel sends its locale), not the article language
+- [x] [ext] Sections stream into the panel under the TL;DR
+
 ### Spike risks to verify early (day 1)
 
 - [ ] NVIDIA endpoint reachable from service worker with optional host permission; streaming works; which free models give good JSON

@@ -41,7 +41,9 @@ function run(
     emit: (message) => messages.push(message),
     ...overrides,
   };
-  return runReadingView(7, deps, signal).then(() => messages);
+  return runReadingView({ tabId: 7, locale: "tr" }, deps, signal).then(
+    () => messages,
+  );
 }
 
 describe("runReadingView", () => {
@@ -134,6 +136,18 @@ describe("runReadingView", () => {
         getApiKey: () => Promise.reject(new Error("storage broke")),
       }),
     ).toEqual([{ type: "error", code: "unknown" }]);
+  });
+
+  it("asks the provider to write in the requested UI language", async () => {
+    let outputLocale: string | undefined;
+    const provider = fakeProvider((input) => {
+      outputLocale = input.outputLocale;
+      return fromArray([]);
+    });
+
+    await run({ provider });
+
+    expect(outputLocale).toBe("tr");
   });
 
   it("passes the abort signal to the provider and emits nothing after abort", async () => {
