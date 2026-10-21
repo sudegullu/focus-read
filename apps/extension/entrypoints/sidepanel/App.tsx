@@ -40,7 +40,9 @@ function Panel({
         provider={provider}
         preferences={settings.reading}
         tools={<OverlayControls />}
-        onGenerate={(readingLevel) => void generate(readingLevel)}
+        onGenerate={(readingLevel, options) =>
+          void generate(readingLevel, options)
+        }
       />
       {state.status === "idle" && hasKey === false && (
         <p className={helpClass}>

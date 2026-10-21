@@ -23,6 +23,8 @@ export const tr: Record<MessageKey, string> = {
   "panel.simpler": "Daha basit anlat",
   "panel.standard": "Normal anlatıma dön",
   "panel.simpleBadge": "Basit anlatım",
+  "panel.savedSummary":
+    '{date} tarihli kayıtlı özet. Yenisi için "Yeniden özetle"yi kullan.',
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
@@ -87,6 +89,12 @@ export const tr: Record<MessageKey, string> = {
   "settings.preview": "Önizleme",
   "settings.previewText":
     "## Kısa parçalara başlamak daha kolaydır\n\nUzun bir metin duvarı bir dağ gibi görünebilir. Aynı kelimeler küçük parçalar halinde geldiğinde başlamak, yerini korumak ve dikkatin dağıldıktan sonra geri dönmek daha kolaydır. Her parça yalnızca bir ya da iki fikir taşır. Okumak sakin hissettirene kadar yazı tipini, boyutu ve aralıkları değiştirebilirsin.\n\n- Bir seferde bir fikir\n\n- Net başlıklar\n\n- Nefes alacak alan",
+  "settings.savedSummaries": "Kayıtlı özetler",
+  "settings.saveSummaries": "Özetleri bu cihazda kaydet",
+  "settings.saveSummariesHelp":
+    "Bir sayfaya tekrar geldiğinde özeti yapay zekâya yeniden sormadan anında görürsün. Özetler yalnızca bu tarayıcıda, en fazla 50 tane ve 30 gün saklanır.",
+  "settings.savedCount": "{count} özet kayıtlı.",
+  "settings.clearSaved": "Kayıtlı özetleri sil",
   "settings.sites": "Her zaman okunur siteler",
   "settings.sitesHelp":
     "FocusRead paneli açıkken, bu sitelerdeki sayfalar açtığın anda özetlenir.",

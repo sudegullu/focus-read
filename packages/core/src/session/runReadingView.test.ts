@@ -9,7 +9,12 @@ import type {
 } from "../ai/types";
 import type { BackgroundToPanelMessage } from "../messaging/messages";
 import { fromArray } from "../test/helpers";
-import { type ReadingViewSessionDeps, runReadingView } from "./runReadingView";
+import type { CachedSummary } from "../cache/summaryCache";
+import {
+  type ReadingViewSessionDeps,
+  runReadingView,
+  type SummaryStore,
+} from "./runReadingView";
 
 const okExtraction = (text = "Article text.") => ({
   status: "ok",
@@ -57,6 +62,103 @@ function run(
     signal,
   ).then(() => messages);
 }
+
+function memoryStore(saved?: CachedSummary): SummaryStore & {
+  saves: ReadingViewChunk[][];
+} {
+  const saves: ReadingViewChunk[][] = [];
+  return {
+    saves,
+    get: () => Promise.resolve(saved),
+    save: (_key, chunks) => {
+      saves.push(chunks);
+      return Promise.resolve();
+    },
+  };
+}
+
+const SCOPE = { providerId: "nvidia", model: "m" };
+
+describe("runReadingView with saved summaries", () => {
+  it("serves a saved summary without a key or an AI call", async () => {
+    const generate = vi.fn();
+    const saved: CachedSummary = {
+      promptVersion: "v3",
+      savedAt: 123,
+      lastUsedAt: 123,
+      chunks: [{ type: "tldr", text: "Saved gist" }],
+      checkedActionItems: [1],
+    };
+
+    const messages = await run({
+      cache: memoryStore(saved),
+      cacheScope: SCOPE,
+      getApiKey: () => Promise.resolve(undefined),
+      provider: fakeProvider(generate),
+    });
+
+    expect(messages.slice(1)).toEqual([
+      { type: "cached", savedAt: 123, checkedActionItems: [1] },
+      { type: "chunk", chunk: { type: "tldr", text: "Saved gist" } },
+      {
+        type: "done",
+        cacheKey: expect.stringMatching(/^[0-9a-f]{64}$/) as unknown,
+      },
+    ]);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("saves a complete new summary and reports its key", async () => {
+    const store = memoryStore();
+
+    const messages = await run({ cache: store, cacheScope: SCOPE });
+
+    expect(store.saves).toEqual([[{ type: "tldr", text: "Point" }]]);
+    expect(messages.at(-1)).toMatchObject({ type: "done" });
+    expect(messages.at(-1)).toHaveProperty("cacheKey");
+  });
+
+  it('skips the saved summary on "summarize again"', async () => {
+    const store = memoryStore({
+      promptVersion: "v3",
+      savedAt: 1,
+      lastUsedAt: 1,
+      chunks: [{ type: "tldr", text: "Old" }],
+      checkedActionItems: [],
+    });
+    const deps: ReadingViewSessionDeps = {
+      extract: () => Promise.resolve(okExtraction()),
+      getApiKey: () => Promise.resolve("key"),
+      provider: fakeProvider(() => fromArray([{ type: "tldr", text: "New" }])),
+      cache: store,
+      cacheScope: SCOPE,
+      emit: () => undefined,
+    };
+
+    await runReadingView(
+      { tabId: 1, locale: "en", readingLevel: "standard", bypassCache: true },
+      deps,
+      new AbortController().signal,
+    );
+
+    expect(store.saves).toEqual([[{ type: "tldr", text: "New" }]]);
+  });
+
+  it("still finishes when saving fails", async () => {
+    const onError = vi.fn();
+    const messages = await run({
+      cache: {
+        get: () => Promise.resolve(undefined),
+        save: () => Promise.reject(new Error("quota")),
+      },
+      cacheScope: SCOPE,
+      onError,
+    });
+
+    expect(messages.at(-1)).toEqual({ type: "done" });
+    expect(onError).toHaveBeenCalled();
+  });
+});
 
 describe("runReadingView", () => {
   it("emits extracted, chunks and done in order", async () => {

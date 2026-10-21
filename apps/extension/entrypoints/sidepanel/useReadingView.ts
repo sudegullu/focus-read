@@ -29,8 +29,17 @@ export interface AiSummary {
   keyTerms: KeyTermChunk[];
 }
 
+/** Where the summary came from, and what is needed to store ticks with it. */
+export interface SavedInfo {
+  /** Set when the summary was loaded from this device's saved summaries. */
+  savedAt?: number;
+  /** Set once the summary is saved; ticks are stored under this key. */
+  cacheKey?: string;
+  checkedActionItems: number[];
+}
+
 export type AiState =
-  | ({ status: "streaming" | "done" } & AiSummary)
+  | ({ status: "streaming" | "done" } & AiSummary & SavedInfo)
   | { status: "error"; code: AppErrorCode; retryAfterMs?: number };
 
 const EMPTY_SUMMARY: AiSummary = {
@@ -105,7 +114,7 @@ function applyMessage(
           text: message.text,
           lang: message.lang,
         },
-        ai: { status: "streaming", ...EMPTY_SUMMARY },
+        ai: { status: "streaming", ...EMPTY_SUMMARY, checkedActionItems: [] },
       };
     case "chunk": {
       if (state.status !== "ready" || state.ai.status !== "streaming") {
@@ -118,10 +127,31 @@ function applyMessage(
     }
     case "keepalive":
       return state;
-    case "done":
+    case "cached":
       return state.status === "ready" && state.ai.status === "streaming"
-        ? { ...state, ai: { ...state.ai, status: "done" } }
+        ? {
+            ...state,
+            ai: {
+              ...state.ai,
+              savedAt: message.savedAt,
+              checkedActionItems: message.checkedActionItems,
+            },
+          }
         : state;
+    case "done":
+      if (state.status !== "ready" || state.ai.status !== "streaming") {
+        return state;
+      }
+      return {
+        ...state,
+        ai: {
+          ...state.ai,
+          status: "done",
+          ...(message.cacheKey === undefined
+            ? {}
+            : { cacheKey: message.cacheKey }),
+        },
+      };
     case "error":
       return state.status === "ready"
         ? { ...state, ai: errorState(message.code, message.retryAfterMs) }
@@ -159,7 +189,10 @@ export function useReadingView() {
   useEffect(() => closePort, [closePort]);
 
   const generate = useCallback(
-    async (readingLevel: ReadingLevel = "standard") => {
+    async (
+      readingLevel: ReadingLevel = "standard",
+      { bypassCache = false }: { bypassCache?: boolean } = {},
+    ) => {
       closePort();
       dispatch({ type: "start", readingLevel });
 
@@ -193,6 +226,7 @@ export function useReadingView() {
         tabId,
         locale,
         readingLevel,
+        bypassCache,
       };
       port.postMessage(request);
     },

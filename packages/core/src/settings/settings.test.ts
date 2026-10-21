@@ -18,6 +18,7 @@ describe("parseSettings", () => {
       models: {},
       locale: "auto",
       allowedSites: [],
+      saveSummaries: true,
       reading: {
         font: "sans",
         fontSizePx: 18,

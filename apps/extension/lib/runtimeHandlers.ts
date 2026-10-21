@@ -2,20 +2,40 @@ import { type RuntimeRequest, runtimeRequestSchema } from "@focusread/core";
 import { createProvider } from "@focusread/core/providers";
 import { getApiKey } from "./apiKeyStorage";
 import { UNKNOWN_FAILURE } from "./runtimeMessages";
+import {
+  clearSavedSummaries,
+  countSavedSummaries,
+  setSavedActionItemChecked,
+} from "./summaryCacheStore";
+
+const providerDeps = {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+};
 
 async function answer(request: RuntimeRequest): Promise<unknown> {
-  const provider = createProvider(request.providerId, {
-    fetch: (input, init) => fetch(input, init),
-  });
   switch (request.type) {
     case "validateKey":
-      return provider.validateKey(request.key);
+      return createProvider(request.providerId, providerDeps).validateKey(
+        request.key,
+      );
     case "listModels": {
       const key = await getApiKey(request.providerId);
       return key
-        ? provider.listModels(key)
+        ? createProvider(request.providerId, providerDeps).listModels(key)
         : { ok: false, code: "invalid_key" };
     }
+    case "setActionItemChecked":
+      await setSavedActionItemChecked(
+        request.cacheKey,
+        request.index,
+        request.checked,
+      );
+      return { ok: true };
+    case "summaryCacheStats":
+      return { count: await countSavedSummaries() };
+    case "clearSummaryCache":
+      await clearSavedSummaries();
+      return { ok: true };
   }
 }
 

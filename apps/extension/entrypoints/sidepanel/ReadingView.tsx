@@ -6,10 +6,11 @@ import {
   type ReadingLevel,
   type ReadingPreferences,
 } from "@focusread/core";
-import { type Translate, useT } from "@focusread/ui";
+import { type Translate, useLocale, useT } from "@focusread/ui";
 import { type ReactNode, useId, useState } from "react";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { openSettings } from "@/lib/browserApi";
+import { requestSetActionItemChecked } from "@/lib/runtimeMessages";
 import {
   buttonClass,
   linkButtonClass,
@@ -83,16 +84,32 @@ function SettingsButton() {
 const headingClass = "text-sm font-semibold tracking-wide uppercase";
 
 /** Tasks found in the article. Ticks are kept only while this summary is open. */
-function ActionItems({ items }: { items: string[] }) {
+function ActionItems({
+  items,
+  initiallyChecked,
+  cacheKey,
+}: {
+  items: string[];
+  initiallyChecked: readonly number[];
+  /** Set once the summary is saved; ticks are then stored with it. */
+  cacheKey: string | undefined;
+}) {
   const t = useT();
-  const [done, setDone] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (index: number) =>
+  const [done, setDone] = useState<ReadonlySet<number>>(
+    () => new Set(initiallyChecked),
+  );
+  const toggle = (index: number) => {
+    const checked = !done.has(index);
     setDone((current) => {
       const next = new Set(current);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
+      if (checked) next.add(index);
+      else next.delete(index);
       return next;
     });
+    if (cacheKey !== undefined) {
+      void requestSetActionItemChecked(cacheKey, index, checked);
+    }
+  };
 
   return (
     <>
@@ -157,9 +174,13 @@ function AiSummary({
   article: Article;
   readingLevel: ReadingLevel;
   provider: ProviderDescriptor;
-  onGenerate: (readingLevel?: ReadingLevel) => void;
+  onGenerate: (
+    readingLevel?: ReadingLevel,
+    options?: { bypassCache?: boolean },
+  ) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
 
   if (ai.status === "error") {
     if (ai.code === "no_key") {
@@ -197,6 +218,16 @@ function AiSummary({
       className="flex flex-col gap-3"
       aria-busy={ai.status === "streaming"}
     >
+      {ai.savedAt !== undefined && (
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          {t("panel.savedSummary", {
+            date: new Intl.DateTimeFormat(locale, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }).format(ai.savedAt),
+          })}
+        </p>
+      )}
       {article.truncated && (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">
           {t("panel.truncated")}
@@ -218,7 +249,13 @@ function AiSummary({
           <li key={index}>{item}</li>
         ))}
       </ul>
-      {ai.actionItems.length > 0 && <ActionItems items={ai.actionItems} />}
+      {ai.actionItems.length > 0 && (
+        <ActionItems
+          items={ai.actionItems}
+          initiallyChecked={ai.checkedActionItems}
+          cacheKey={ai.cacheKey}
+        />
+      )}
       {ai.sections.length > 0 && (
         <>
           <h3 className={`mt-2 ${headingClass}`}>
@@ -270,7 +307,7 @@ function AiSummary({
           )}
           <button
             type="button"
-            onClick={() => onGenerate(readingLevel)}
+            onClick={() => onGenerate(readingLevel, { bypassCache: true })}
             className={linkButtonClass}
           >
             {t("panel.refresh")}
@@ -293,7 +330,10 @@ export function ReadingView({
   preferences: ReadingPreferences;
   /** Page tools shown under the header, so they are reachable without scrolling. */
   tools?: ReactNode;
-  onGenerate: (readingLevel?: ReadingLevel) => void;
+  onGenerate: (
+    readingLevel?: ReadingLevel,
+    options?: { bypassCache?: boolean },
+  ) => void;
 }) {
   const t = useT();
   const fullTextId = useId();

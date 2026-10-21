@@ -63,6 +63,8 @@ const settingsSchema = z.object({
     ])
     .default([])
     .catch([]),
+  /** Keep finished summaries on this device so revisiting a page needs no AI call. */
+  saveSummaries: z.boolean().default(true).catch(true),
   // prefault parses `{}` through the schema, so every reading field gets its default.
   reading: readingSchema.prefault({}).catch(() => readingSchema.parse({})),
 });

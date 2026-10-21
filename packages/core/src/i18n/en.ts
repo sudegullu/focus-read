@@ -21,6 +21,8 @@ export const en = {
   "panel.simpler": "Explain more simply",
   "panel.standard": "Back to normal detail",
   "panel.simpleBadge": "Simple version",
+  "panel.savedSummary":
+    'Saved summary from {date}. "Summarize again" asks the AI for a new one.',
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",
@@ -85,6 +87,12 @@ export const en = {
   "settings.preview": "Preview",
   "settings.previewText":
     "## Short chunks are easier to start\n\nA long wall of text can feel like a mountain. When the same words come in small pieces, it is easier to begin, easier to keep your place, and easier to come back after a distraction. Each chunk holds just one or two ideas. You can change the font, size and spacing until reading feels calm.\n\n- One idea at a time\n\n- Clear headings\n\n- Room to breathe",
+  "settings.savedSummaries": "Saved summaries",
+  "settings.saveSummaries": "Save summaries on this device",
+  "settings.saveSummariesHelp":
+    "Revisiting a page then shows its summary instantly, without asking the AI again. Summaries stay in this browser only, up to 50 of them for 30 days.",
+  "settings.savedCount": "{count} summaries saved.",
+  "settings.clearSaved": "Delete saved summaries",
   "settings.sites": "Always readable sites",
   "settings.sitesHelp":
     "While the FocusRead panel is open, pages on these sites are summarized as soon as you open them.",

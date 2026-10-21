@@ -1,4 +1,5 @@
 import {
+  modelFor,
   panelToBackgroundSchema,
   PROVIDERS,
   type ReadingViewRequest,
@@ -10,6 +11,7 @@ import type { Browser } from "wxt/browser";
 import { getApiKey } from "./apiKeyStorage";
 import { runExtraction } from "./browserApi";
 import { getSettings } from "./settingsStorage";
+import { summaryStore } from "./summaryCacheStore";
 
 async function extractWithDiagnostics(tabId: number): Promise<unknown> {
   try {
@@ -66,6 +68,7 @@ async function startReadingView(
     fetch: (input, init) => fetch(input, init),
   });
   const model = settings.models[settings.providerId];
+  const resolvedModel = modelFor(settings, settings.providerId);
 
   await runReadingView(
     request,
@@ -75,6 +78,12 @@ async function startReadingView(
       provider,
       ...(model === undefined ? {} : { model }),
       modelRequired: PROVIDERS[settings.providerId].defaultModel === undefined,
+      ...(settings.saveSummaries && resolvedModel !== undefined
+        ? {
+            cache: summaryStore,
+            cacheScope: { providerId: provider.id, model: resolvedModel },
+          }
+        : {}),
       emit: (out) => port.postMessage(out),
       onError: (error) => {
         // Dev builds only: error codes and causes (e.g. "Failed to fetch"), never content.

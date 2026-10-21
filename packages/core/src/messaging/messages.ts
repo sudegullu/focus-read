@@ -25,6 +25,7 @@ export const panelToBackgroundSchema = z.discriminatedUnion("type", [
     tabId: z.number().int().nonnegative(),
     locale: z.enum(LOCALES),
     readingLevel: z.enum(READING_LEVELS).default("standard"),
+    bypassCache: z.boolean().default(false),
   }),
 ]);
 export type PanelToBackgroundMessage = z.infer<typeof panelToBackgroundSchema>;
@@ -41,7 +42,14 @@ export const backgroundToPanelSchema = z.discriminatedUnion("type", [
     lang: z.string().optional(),
   }),
   z.object({ type: z.literal("chunk"), chunk: readingViewChunkSchema }),
-  z.object({ type: z.literal("done") }),
+  /** The summary that follows comes from this device's saved summaries. */
+  z.object({
+    type: z.literal("cached"),
+    savedAt: z.number(),
+    checkedActionItems: z.array(z.number().int().nonnegative()),
+  }),
+  /** `cacheKey` is set when the summary is saved, so ticks can be stored with it. */
+  z.object({ type: z.literal("done"), cacheKey: z.string().optional() }),
   z.object({ type: z.literal("keepalive") }),
   z.object({
     type: z.literal("error"),
@@ -58,6 +66,14 @@ export const runtimeRequestSchema = z.discriminatedUnion("type", [
     providerId: z.enum(PROVIDER_IDS),
     key: z.string().trim().min(1),
   }),
+  z.object({
+    type: z.literal("setActionItemChecked"),
+    cacheKey: z.string().min(1),
+    index: z.number().int().nonnegative(),
+    checked: z.boolean(),
+  }),
+  z.object({ type: z.literal("summaryCacheStats") }),
+  z.object({ type: z.literal("clearSummaryCache") }),
   /** Lists models using the key already stored for the provider. */
   z.object({
     type: z.literal("listModels"),
@@ -95,3 +111,8 @@ export const extractionResultSchema = z.discriminatedUnion("status", [
   }),
   z.object({ status: z.literal("no_content") }),
 ]);
+
+export const summaryCacheStatsSchema = z.object({
+  count: z.number().int().nonnegative(),
+});
+export type SummaryCacheStats = z.infer<typeof summaryCacheStatsSchema>;

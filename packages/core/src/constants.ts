@@ -128,3 +128,12 @@ export const OUTPUT_LIMITS: Record<"standard" | "simple", OutputLimits> = {
     sentenceWords: 10,
   },
 };
+
+/** Saved summaries: at most this many, least recently used removed first. */
+export const SUMMARY_CACHE_MAX_ENTRIES = 50;
+
+/** Saved summaries: total size cap in characters (storage.local allows ~10 MB). */
+export const SUMMARY_CACHE_MAX_CHARS = 1_000_000;
+
+/** Saved summaries expire after this long. */
+export const SUMMARY_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;

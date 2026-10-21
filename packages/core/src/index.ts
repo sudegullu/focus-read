@@ -44,7 +44,19 @@ export {
   READING_VIEW_PORT,
   type RuntimeRequest,
   runtimeRequestSchema,
+  type SummaryCacheStats,
+  summaryCacheStatsSchema,
 } from "./messaging/messages";
+export {
+  type CachedSummary,
+  EMPTY_SUMMARY_CACHE,
+  insertSummary,
+  lookupSummary,
+  setActionItemChecked,
+  type SummaryCache,
+  summaryCacheSchema,
+  touchSummary,
+} from "./cache/summaryCache";
 
 export {
   DEFAULT_SETTINGS,
@@ -67,6 +79,7 @@ export {
   runReadingView,
   type ReadingViewRequest,
   type ReadingViewSessionDeps,
+  type SummaryStore,
 } from "./session/runReadingView";
 export { estimateReadingMinutes } from "./transforms/readingTime";
 export { type ReadingBlock, textToBlocks } from "./transforms/blocks";
