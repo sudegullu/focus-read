@@ -21,6 +21,8 @@ export function createNvidiaProvider(deps: ProviderDeps): AIProvider {
       baseUrl: NVIDIA_BASE_URL,
       defaultModel: NVIDIA_DEFAULT_MODEL,
       extraBody: NVIDIA_REQUEST_DEFAULTS,
+      // NVIDIA's model list is public, so only a real request proves the key works.
+      validateWith: "completion",
     },
     deps,
   );

@@ -1,15 +1,19 @@
 /**
  * Diagnostics against live AI providers, outside the extension.
  *
- *   bun run smoke <url> [--provider nvidia|groq|anthropic] [--model <id>]
+ *   bun run smoke <url> [--provider nvidia|groq|gemini|anthropic|openai] [--model <id>]
  *                       [--max-chars <n>] [--locale en|tr] [--raw]
  *     Runs the real reading view pipeline (extraction → prompt → provider → JSON Lines).
  *     --raw also prints the model's raw output for each attempt.
  *
+ *   bun run smoke --list-models [--provider <id>]
+ *     Prints the models the key can use.
+ *
  *   bun run smoke --ping
  *     NVIDIA only: sends a tiny request to each candidate model in parallel.
  *
- * Reads the key from NVIDIA_API_KEY, GROQ_API_KEY or ANTHROPIC_API_KEY (per --provider).
+ * Reads the key from <PROVIDER>_API_KEY, e.g. GROQ_API_KEY (see API_KEY_ENV).
+ * OpenAI and Gemini have no default model: pass --model (or run --list-models).
  * Never prints the key or the request body.
  */
 import {
@@ -53,6 +57,8 @@ const API_KEY_ENV: Record<ProviderId, string> = {
   nvidia: "NVIDIA_API_KEY",
   groq: "GROQ_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
+  openai: "OPENAI_API_KEY",
+  gemini: "GEMINI_API_KEY",
 };
 
 function isProviderId(value: string | undefined): value is ProviderId {
@@ -65,6 +71,7 @@ interface Args {
   model: string | undefined;
   maxChars: number | undefined;
   ping: boolean;
+  listModels: boolean;
   raw: boolean;
   locale: Locale;
 }
@@ -76,12 +83,14 @@ function parseArgs(argv: string[]): Args {
     model: undefined,
     maxChars: undefined,
     ping: false,
+    listModels: false,
     locale: "en",
     raw: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--ping") args.ping = true;
+    else if (arg === "--list-models") args.listModels = true;
     else if (arg === "--provider") {
       const id = argv[++i];
       if (!isProviderId(id)) {
@@ -224,7 +233,7 @@ async function readingView(
       }
     : base;
   log(
-    `Provider: ${providerId}, model: ${model ?? PROVIDERS[providerId].defaultModel}`,
+    `Provider: ${providerId}, model: ${model ?? PROVIDERS[providerId].defaultModel ?? "(none: pass --model)"}`,
   );
 
   let failed = false;
@@ -281,13 +290,23 @@ async function main() {
     process.exit(1);
   }
 
+  if (args.listModels) {
+    const provider = createProvider(args.providerId, { fetch });
+    const result = await provider.listModels(apiKey);
+    if (!result.ok) {
+      console.error(`ERROR ${result.code}`);
+      process.exit(1);
+    }
+    for (const id of result.models) console.log(id);
+    return;
+  }
   if (args.ping && args.providerId === "nvidia") {
     await ping(apiKey);
     return;
   }
   if (!args.url) {
     console.error(
-      "Usage: bun run smoke <url> [--provider nvidia|groq|anthropic] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --ping",
+      "Usage: bun run smoke <url> [--provider nvidia|groq|gemini|anthropic|openai] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --list-models | --ping",
     );
     process.exit(1);
   }

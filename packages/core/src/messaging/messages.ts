@@ -10,6 +10,7 @@ export const READING_VIEW_PORT = "reading-view";
 export const APP_ERROR_CODES = [
   ...AI_ERROR_CODES,
   "no_key",
+  "no_model",
   "no_content",
   "page_unsupported",
   "connection_lost",

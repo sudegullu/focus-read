@@ -2,7 +2,13 @@ import type { Locale } from "../i18n";
 import type { AIErrorCode } from "./errors";
 import type { ReadingViewChunk } from "./schemas/readingViewChunk";
 
-export const PROVIDER_IDS = ["nvidia", "groq", "anthropic"] as const;
+export const PROVIDER_IDS = [
+  "nvidia",
+  "groq",
+  "gemini",
+  "anthropic",
+  "openai",
+] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export type KeyValidationResult = { ok: true } | ProviderFailure;

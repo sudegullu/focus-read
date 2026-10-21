@@ -65,6 +65,15 @@ describe("runReadingView", () => {
     expect(extract).not.toHaveBeenCalled();
   });
 
+  it("asks for a model when the provider has no default and none was chosen", async () => {
+    const extract = vi.fn();
+
+    expect(await run({ modelRequired: true, extract })).toEqual([
+      { type: "error", code: "no_model" },
+    ]);
+    expect(extract).not.toHaveBeenCalled();
+  });
+
   it("reports page_unsupported when the page cannot be scripted", async () => {
     expect(
       await run({

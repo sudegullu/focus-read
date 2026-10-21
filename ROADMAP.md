@@ -91,7 +91,7 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 - [x] [core] Anthropic adapter via official SDK (`dangerouslyAllowBrowser`, server-side refusal fallbacks, `refused` error); +320 kB, background bundle only
 - [x] [core] `listModels` on every adapter; settings can load the provider's live model list
 - [x] [core] Provider catalog (metadata, UI-safe) split from adapters (`@focusread/core/providers`, background only)
-- [ ] [core] OpenAI adapter (reuses `openai-compatible` base) and Gemini adapter; no verified default models, so users pick from the live list
+- [x] [core] OpenAI adapter (reuses `openai-compatible` base) and Gemini adapter; no verified default models, so users pick from the live list (`no_model` prompts them)
 - [ ] [core] Optional Chrome built-in Summarizer fallback (feature-detected, no key)
 - [x] [ext] Options page: provider select, key entry, "Save and test" (`validateKey` in background), remove key; side panel links to it
 - [x] Honest storage copy: "stored locally on this device, not encrypted"

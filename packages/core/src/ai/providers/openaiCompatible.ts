@@ -30,9 +30,21 @@ import type {
 export interface OpenAICompatibleConfig {
   id: ProviderId;
   baseUrl: string;
-  defaultModel: string;
+  /** Used when the user picked no model. Without one, a model must be chosen in settings. */
+  defaultModel?: string;
   /** Provider-specific request fields merged into every chat completion request. */
   extraBody?: Record<string, unknown>;
+  /**
+   * How to check a key. "models" (default) lists models: free, but only meaningful when
+   * the list requires auth. "completion" sends a 1-token request to `defaultModel`.
+   */
+  validateWith?: "models" | "completion";
+  /** Newer OpenAI models reject `max_tokens` and expect `max_completion_tokens`. */
+  tokenLimitField?: "max_tokens" | "max_completion_tokens";
+  /** Reasoning models reject custom sampling; set false to omit `temperature`. */
+  sendTemperature?: boolean;
+  /** Keeps only chat-capable models when the provider's list mixes in other kinds. */
+  isChatModel?: (id: string) => boolean;
 }
 
 const STREAM_DONE = "[DONE]";
@@ -86,15 +98,19 @@ export function createOpenAICompatibleProvider(
       AI_FIRST_RESPONSE_TIMEOUT_MS,
     );
     try {
+      const model = options.model ?? config.defaultModel;
+      if (model === undefined) throw new AIProviderError("model_unavailable");
       const response = await post(
         "/chat/completions",
         {
           ...config.extraBody,
-          model: options.model ?? config.defaultModel,
+          model,
           messages,
           stream: true,
-          temperature: GENERATION_TEMPERATURE,
-          max_tokens: MAX_OUTPUT_TOKENS,
+          ...(config.sendTemperature !== false && {
+            temperature: GENERATION_TEMPERATURE,
+          }),
+          [config.tokenLimitField ?? "max_tokens"]: MAX_OUTPUT_TOKENS,
         },
         options.apiKey,
         idle.signal,
@@ -115,6 +131,35 @@ export function createOpenAICompatibleProvider(
     }
   }
 
+  async function validateWithCompletion(
+    key: string,
+    model: string,
+    signal?: AbortSignal,
+  ): Promise<KeyValidationResult> {
+    const idle = createIdleTimeout(KEY_VALIDATION_TIMEOUT_MS, signal);
+    try {
+      const response = await post(
+        "/chat/completions",
+        {
+          model,
+          messages: [{ role: "user", content: "ping" }],
+          [config.tokenLimitField ?? "max_tokens"]: 1,
+          stream: false,
+        },
+        key,
+        idle.signal,
+      );
+      await response.body?.cancel();
+      return { ok: true };
+    } catch (error) {
+      const providerError = toProviderError(error, idle.timedOut);
+      if (!(providerError instanceof AIProviderError)) throw providerError;
+      return toFailure(providerError);
+    } finally {
+      idle.dispose();
+    }
+  }
+
   return {
     id: config.id,
 
@@ -122,28 +167,11 @@ export function createOpenAICompatibleProvider(
       key: string,
       signal?: AbortSignal,
     ): Promise<KeyValidationResult> {
-      const idle = createIdleTimeout(KEY_VALIDATION_TIMEOUT_MS, signal);
-      try {
-        const response = await post(
-          "/chat/completions",
-          {
-            model: config.defaultModel,
-            messages: [{ role: "user", content: "ping" }],
-            max_tokens: 1,
-            stream: false,
-          },
-          key,
-          idle.signal,
-        );
-        await response.body?.cancel();
-        return { ok: true };
-      } catch (error) {
-        const providerError = toProviderError(error, idle.timedOut);
-        if (!(providerError instanceof AIProviderError)) throw providerError;
-        return toFailure(providerError);
-      } finally {
-        idle.dispose();
+      if (config.validateWith === "completion" && config.defaultModel) {
+        return validateWithCompletion(key, config.defaultModel, signal);
       }
+      const result = await this.listModels(key, signal);
+      return result.ok ? { ok: true } : result;
     },
 
     async listModels(
@@ -159,7 +187,9 @@ export function createOpenAICompatibleProvider(
         if (!response.ok) throw await errorFromResponse(response);
         const parsed = modelListSchema.safeParse(await response.json());
         if (!parsed.success) throw new AIProviderError("unknown");
-        const ids = parsed.data.data.map((model) => model.id);
+        const ids = parsed.data.data
+          .map((model) => model.id)
+          .filter((id) => config.isChatModel?.(id) ?? true);
         return { ok: true, models: [...new Set(ids)].sort() };
       } catch (error) {
         const providerError = toProviderError(error, idle.timedOut);
@@ -227,6 +257,9 @@ function errorCodeForStatus(
       return "model_unavailable";
     case 413:
       return "input_too_long";
+    case 503:
+      // Overloaded / high demand: temporary, like a rate limit.
+      return "rate_limited";
     case 429:
       return fromMessage === "quota_exceeded"
         ? "quota_exceeded"

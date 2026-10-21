@@ -186,6 +186,7 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
     ],
     [429, '{"error":"Insufficient credits"}', "quota_exceeded"],
     [500, "Internal error", "unknown"],
+    [503, "Service overloaded", "rate_limited"],
   ])("maps HTTP %i to %s", async (status, body, code) => {
     const { provider } = setup(() => errorResponse(status, body));
 

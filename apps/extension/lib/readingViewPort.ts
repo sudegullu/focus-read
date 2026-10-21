@@ -1,5 +1,6 @@
 import {
   panelToBackgroundSchema,
+  PROVIDERS,
   type ReadingViewRequest,
   runReadingView,
   SERVICE_WORKER_KEEPALIVE_MS,
@@ -73,6 +74,7 @@ async function startReadingView(
       getApiKey: () => getApiKey(provider.id),
       provider,
       ...(model === undefined ? {} : { model }),
+      modelRequired: PROVIDERS[settings.providerId].defaultModel === undefined,
       emit: (out) => port.postMessage(out),
       onError: (error) => {
         // Dev builds only: error codes and causes (e.g. "Failed to fetch"), never content.

@@ -17,6 +17,8 @@ import {
 } from "@/lib/styles";
 
 const CUSTOM = "__custom__";
+/** Placeholder value while no model is chosen (providers without a default). */
+const NONE = "";
 
 type LoadState =
   | { kind: "idle" }
@@ -47,9 +49,9 @@ export function ModelSection({
   const customHelpId = useId();
   const hasKey = useHasApiKey(provider.id);
   const current = settings.models[provider.id] ?? provider.defaultModel;
-  const isCurated = provider.models.includes(current);
-  const [customSelected, setCustomSelected] = useState(!isCurated);
-  const [custom, setCustom] = useState(isCurated ? "" : current);
+  const isCustom = current !== undefined && !provider.models.includes(current);
+  const [customSelected, setCustomSelected] = useState(isCustom);
+  const [custom, setCustom] = useState(isCustom ? current : "");
   const [saved, setSaved] = useState(false);
   const [loadedModels, setLoadedModels] = useState<string[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ kind: "idle" });
@@ -64,7 +66,9 @@ export function ModelSection({
     }
     setLoadedModels(result.models);
     setLoadState({ kind: "loaded", count: result.models.length });
-    if (result.models.includes(current)) setCustomSelected(false);
+    if (current !== undefined && result.models.includes(current)) {
+      setCustomSelected(false);
+    }
   };
 
   const loadMessage = (() => {
@@ -95,7 +99,7 @@ export function ModelSection({
       </label>
       <select
         id={selectId}
-        value={customSelected ? CUSTOM : current}
+        value={customSelected ? CUSTOM : (current ?? NONE)}
         onChange={(event) => {
           setSaved(false);
           const value = event.target.value;
@@ -104,10 +108,15 @@ export function ModelSection({
             return;
           }
           setCustomSelected(false);
-          void saveModel(provider, value);
+          if (value !== NONE) void saveModel(provider, value);
         }}
         className={fieldClass}
       >
+        {current === undefined && !customSelected && (
+          <option value={NONE} disabled>
+            {t("settings.modelChoose")}
+          </option>
+        )}
         {options.map((model) => (
           <option key={model} value={model}>
             {model === provider.defaultModel
@@ -151,6 +160,11 @@ export function ModelSection({
             {t("settings.modelCustomHelp", { provider: provider.label })}
           </p>
         </form>
+      )}
+      {provider.defaultModel === undefined && current === undefined && (
+        <p className={helpClass}>
+          {t("settings.modelNeeded", { provider: provider.label })}
+        </p>
       )}
       {hasKey && (
         <button

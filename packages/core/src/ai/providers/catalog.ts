@@ -1,3 +1,4 @@
+import type { MessageKey } from "../../i18n";
 import type { ProviderId } from "../types";
 
 // Provider metadata only. UI pages import this, so it must not import any adapter or SDK;
@@ -13,6 +14,10 @@ export const GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b";
 export const ANTHROPIC_HOST_PERMISSION = "https://api.anthropic.com/*";
 export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-5-5";
 
+export const OPENAI_HOST_PERMISSION = "https://api.openai.com/*";
+export const GEMINI_HOST_PERMISSION =
+  "https://generativelanguage.googleapis.com/*";
+
 export interface ProviderDescriptor {
   id: ProviderId;
   /** Display name; a brand, so not translated. */
@@ -23,9 +28,15 @@ export interface ProviderDescriptor {
   hostPermission: string;
   /** Where users get a key; shown in settings. */
   keyUrl: string;
-  defaultModel: string;
+  /**
+   * Used when the user picked no model. Omitted where no current model id could be verified;
+   * the user then picks one from the provider's live model list.
+   */
+  defaultModel?: string;
   /** Curated models offered in settings. Users can also load the provider's full list or enter any id. */
   models: readonly string[];
+  /** Privacy or data-use note shown next to the provider in settings. */
+  noticeKey?: MessageKey;
 }
 
 export const PROVIDERS: Record<ProviderId, ProviderDescriptor> = {
@@ -56,6 +67,23 @@ export const PROVIDERS: Record<ProviderId, ProviderDescriptor> = {
     keyUrl: "https://console.anthropic.com/settings/keys",
     defaultModel: ANTHROPIC_DEFAULT_MODEL,
     models: [ANTHROPIC_DEFAULT_MODEL, "claude-sonnet-5-5", "claude-haiku-5-5"],
+  },
+  openai: {
+    id: "openai",
+    label: "OpenAI",
+    free: false,
+    hostPermission: OPENAI_HOST_PERMISSION,
+    keyUrl: "https://platform.openai.com/api-keys",
+    models: [],
+  },
+  gemini: {
+    id: "gemini",
+    label: "Google Gemini",
+    free: true,
+    hostPermission: GEMINI_HOST_PERMISSION,
+    keyUrl: "https://aistudio.google.com/apikey",
+    models: [],
+    noticeKey: "settings.noticeGeminiFreeTier",
   },
 };
 

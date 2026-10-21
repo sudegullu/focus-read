@@ -49,6 +49,10 @@ export function resolveLocale(
   return setting === "auto" ? detectLocale(browserLanguages) : setting;
 }
 
-export function modelFor(settings: Settings, providerId: ProviderId): string {
+/** The model to use; `undefined` when the provider has no default and none was chosen. */
+export function modelFor(
+  settings: Settings,
+  providerId: ProviderId,
+): string | undefined {
   return settings.models[providerId] ?? PROVIDERS[providerId].defaultModel;
 }

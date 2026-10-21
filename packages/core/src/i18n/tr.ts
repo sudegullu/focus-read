@@ -46,6 +46,11 @@ export const tr: Record<MessageKey, string> = {
   "settings.modelsLoading": "{provider} modelleri yükleniyor…",
   "settings.modelsLoaded":
     "{count} model yüklendi. Yukarıdaki listeden birini seç.",
+  "settings.modelChoose": "Bir model seç…",
+  "settings.modelNeeded":
+    "FocusRead'de {provider} için varsayılan model yok. Anahtarının kullanabildiği modelleri yükle, sonra birini seç.",
+  "settings.noticeGeminiFreeTier":
+    "Gemini'nin ücretsiz katmanında Google, gönderdiklerini ürünlerini geliştirmek için kullanabilir. Okuduğun sayfalar özelse ücretli bir anahtar kullan.",
   "settings.save": "Kaydet",
   "settings.saved": "Kaydedildi.",
   "key.storageNote":
@@ -54,6 +59,7 @@ export const tr: Record<MessageKey, string> = {
     "Anahtarını kullanmak için FocusRead'in {provider} ile bağlantı kurma iznine ihtiyacı var.",
 
   "error.no_key": "Başlamak için bir API anahtarı ekle.",
+  "error.no_model": "Başlamak için ayarlardan bir {provider} modeli seç.",
   "error.no_content": "Bu sayfada makale bulunamadı.",
   "error.page_unsupported":
     "FocusRead bu sayfayı okuyamıyor. Tarayıcı sayfaları ve eklenti mağazaları desteklenmez. Normal bir sayfada FocusRead araç çubuğu düğmesine tıkla, sonra tekrar dene.",

@@ -20,6 +20,8 @@ export interface ReadingViewSessionDeps {
   maxInputChars?: number;
   /** Model id; the provider default when omitted. */
   model?: string;
+  /** True when the provider has no default model, so `model` must be set. */
+  modelRequired?: boolean;
 }
 
 export interface ReadingViewRequest {
@@ -42,6 +44,10 @@ export async function runReadingView(
     const apiKey = await deps.getApiKey();
     if (!apiKey) {
       emit({ type: "error", code: "no_key" });
+      return;
+    }
+    if (deps.modelRequired && deps.model === undefined) {
+      emit({ type: "error", code: "no_model" });
       return;
     }
 

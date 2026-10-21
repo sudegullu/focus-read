@@ -101,6 +101,11 @@ function SettingsForm({ settings }: { settings: Settings }) {
         <p id={providerHelpId} className={helpClass}>
           {t("settings.providerHelp")}
         </p>
+        {provider.noticeKey && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm">
+            {t(provider.noticeKey)}
+          </p>
+        )}
         {/* Keyed so per-provider form state resets when the provider changes. */}
         <KeySection key={`key-${provider.id}`} provider={provider} />
         <ModelSection

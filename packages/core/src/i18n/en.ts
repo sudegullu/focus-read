@@ -44,6 +44,11 @@ export const en = {
   "settings.modelsLoading": "Loading models from {provider}…",
   "settings.modelsLoaded":
     "{count} models loaded. Pick one from the list above.",
+  "settings.modelChoose": "Choose a model…",
+  "settings.modelNeeded":
+    "{provider} has no default model in FocusRead. Load the models your key can use, then pick one.",
+  "settings.noticeGeminiFreeTier":
+    "On Gemini's free tier, Google may use what you send to improve its products. Use a paid key if the pages you read are private.",
   "settings.save": "Save",
   "settings.saved": "Saved.",
   "key.storageNote":
@@ -52,6 +57,7 @@ export const en = {
     "FocusRead needs permission to contact {provider} to use your key.",
 
   "error.no_key": "Add an API key to get started.",
+  "error.no_model": "Choose a {provider} model in settings to get started.",
   "error.no_content": "No article found on this page.",
   "error.page_unsupported":
     "FocusRead can't read this page. Browser pages and extension stores are off limits. On a normal page, click the FocusRead toolbar button, then try again.",

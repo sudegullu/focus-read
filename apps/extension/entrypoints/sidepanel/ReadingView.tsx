@@ -4,6 +4,7 @@ import {
   type ProviderDescriptor,
 } from "@focusread/core";
 import { type Translate, useT } from "@focusread/ui";
+import { openSettings } from "@/lib/browserApi";
 import { buttonClass } from "@/lib/styles";
 import type { ReadingViewState } from "./useReadingView";
 
@@ -138,9 +139,19 @@ export function ReadingView({
           <p role="alert" className="text-sm">
             {errorMessage(t, state.code, state.retryAfterMs, provider)}
           </p>
-          <button type="button" onClick={onGenerate} className={buttonClass}>
-            {t("panel.tryAgain")}
-          </button>
+          {state.code === "no_key" || state.code === "no_model" ? (
+            <button
+              type="button"
+              onClick={() => void openSettings()}
+              className={buttonClass}
+            >
+              {t("panel.openSettings")}
+            </button>
+          ) : (
+            <button type="button" onClick={onGenerate} className={buttonClass}>
+              {t("panel.tryAgain")}
+            </button>
+          )}
         </div>
       )}
     </section>
