@@ -11,18 +11,24 @@ export type {
   AIProvider,
   GenerationOptions,
   KeyValidationResult,
+  ModelInfo,
   ModelListResult,
   ProviderDeps,
   ProviderId,
+  ReadingLevel,
   ReadingViewInput,
 } from "./ai/types";
-export { PROVIDER_IDS } from "./ai/types";
+export { PROVIDER_IDS, READING_LEVELS } from "./ai/types";
 export {
+  type KeyTermChunk,
   type ReadingViewChunk,
   type SectionChunk,
+  keyTermChunkSchema,
   readingViewChunkSchema,
+  sectionChunkSchema,
 } from "./ai/schemas/readingViewChunk";
-export { PROMPT_VERSION } from "./ai/prompts/v2";
+export { PROMPT_VERSION } from "./ai/prompts/v4";
+export { type OutputPlan, outputPlan } from "./ai/outputPlan";
 export {
   DEFAULT_PROVIDER_ID,
   type ProviderDescriptor,
@@ -32,6 +38,8 @@ export { NVIDIA_DEFAULT_MODEL } from "./ai/providers/catalog";
 
 export {
   APP_ERROR_CODES,
+  articleSchema,
+  appErrorCodeSchema,
   type AppErrorCode,
   type BackgroundToPanelMessage,
   backgroundToPanelSchema,
@@ -42,13 +50,27 @@ export {
   READING_VIEW_PORT,
   type RuntimeRequest,
   runtimeRequestSchema,
+  type SummaryCacheStats,
+  summaryCacheStatsSchema,
 } from "./messaging/messages";
+export {
+  type CachedSummary,
+  EMPTY_SUMMARY_CACHE,
+  insertSummary,
+  lookupSummary,
+  setActionItemChecked,
+  type SummaryCache,
+  summaryCacheSchema,
+  touchSummary,
+} from "./cache/summaryCache";
 
 export {
   DEFAULT_SETTINGS,
   LOCALE_SETTINGS,
   type LocaleSetting,
+  contextTokensFor,
   modelFor,
+  withModelContext,
   READING_FONTS,
   type ReadingFont,
   type ReadingPreferences,
@@ -65,6 +87,7 @@ export {
   runReadingView,
   type ReadingViewRequest,
   type ReadingViewSessionDeps,
+  type SummaryStore,
 } from "./session/runReadingView";
 export { estimateReadingMinutes } from "./transforms/readingTime";
 export { type ReadingBlock, textToBlocks } from "./transforms/blocks";
@@ -74,6 +97,14 @@ export {
   focusEmphasis,
 } from "./transforms/focusEmphasis";
 export { readingProgress } from "./transforms/progress";
+export {
+  approximateWords,
+  contextBudgetChars,
+  type InputBudget,
+  inputBudget,
+  type InputLength,
+  INPUT_LENGTHS,
+} from "./context/inputBudget";
 export {
   focusRect,
   lineHeightPx,

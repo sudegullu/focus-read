@@ -5,6 +5,8 @@ import {
   modelListResultSchema,
   type ProviderId,
   type RuntimeRequest,
+  type SummaryCacheStats,
+  summaryCacheStatsSchema,
 } from "@focusread/core";
 import { browser } from "wxt/browser";
 
@@ -34,4 +36,32 @@ export async function requestModelList(
     await browser.runtime.sendMessage(request),
   );
   return parsed.success ? parsed.data : UNKNOWN_FAILURE;
+}
+
+/** Stores a ticked/unticked action item with its saved summary. */
+export async function requestSetActionItemChecked(
+  cacheKey: string,
+  index: number,
+  checked: boolean,
+): Promise<void> {
+  const request: RuntimeRequest = {
+    type: "setActionItemChecked",
+    cacheKey,
+    index,
+    checked,
+  };
+  await browser.runtime.sendMessage(request);
+}
+
+export async function requestSummaryCacheStats(): Promise<SummaryCacheStats> {
+  const request: RuntimeRequest = { type: "summaryCacheStats" };
+  const parsed = summaryCacheStatsSchema.safeParse(
+    await browser.runtime.sendMessage(request),
+  );
+  return parsed.success ? parsed.data : { count: 0 };
+}
+
+export async function requestClearSummaryCache(): Promise<void> {
+  const request: RuntimeRequest = { type: "clearSummaryCache" };
+  await browser.runtime.sendMessage(request);
 }

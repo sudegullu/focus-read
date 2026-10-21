@@ -19,6 +19,7 @@ const input: ReadingViewInput = {
   text: "Article body.",
   lang: "en",
   outputLocale: "en",
+  readingLevel: "standard",
 };
 const tldr = (text: string) => `${JSON.stringify({ type: "tldr", text })}\n`;
 const section = (title: string, keyPoints: string[] = []) =>
@@ -293,7 +294,11 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
         () =>
           new Response(
             JSON.stringify({
-              data: [{ id: "b/m" }, { id: "a/m" }, { id: "b/m" }],
+              data: [
+                { id: "b/m", context_length: 128_000 },
+                { id: "a/m" },
+                { id: "b/m" },
+              ],
             }),
             { status: 200 },
           ),
@@ -301,7 +306,7 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
 
       expect(await provider.listModels("key")).toEqual({
         ok: true,
-        models: ["a/m", "b/m"],
+        models: [{ id: "a/m" }, { id: "b/m", contextTokens: 128_000 }],
       });
       expect(requestUrl(fetch.mock.calls[0]?.[0])).toBe(
         `${NVIDIA_BASE_URL}/models`,

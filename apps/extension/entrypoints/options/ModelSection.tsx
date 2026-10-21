@@ -1,10 +1,14 @@
 import {
   type AIErrorCode,
+  contextTokensFor,
+  DEFAULT_CONTEXT_TOKENS,
+  type ModelInfo,
   modelIdSchema,
   type ProviderDescriptor,
   type Settings,
+  withModelContext,
 } from "@focusread/core";
-import { useT } from "@focusread/ui";
+import { useLocale, useT } from "@focusread/ui";
 import { type FormEvent, useId, useState } from "react";
 import { useHasApiKey } from "@/hooks/useHasApiKey";
 import { requestModelList } from "@/lib/runtimeMessages";
@@ -26,14 +30,34 @@ type LoadState =
   | { kind: "loaded"; count: number }
   | { kind: "failed"; code: AIErrorCode };
 
-/** Stores `model` for the provider; the provider default is stored as "no override". */
-function saveModel(provider: ProviderDescriptor, model: string) {
+/**
+ * Stores `model` for the provider (the provider default is stored as "no override"), and
+ * its context window when the live model list reported one.
+ */
+function saveModel(
+  provider: ProviderDescriptor,
+  model: string,
+  contextTokens?: number,
+) {
   return updateSettings((current) => {
     const models = { ...current.models };
     if (model === provider.defaultModel) delete models[provider.id];
     else models[provider.id] = model;
-    return { ...current, models };
+    const next = { ...current, models };
+    return contextTokens === undefined
+      ? next
+      : withModelContext(next, provider.id, model, contextTokens);
   });
+}
+
+function rememberContext(
+  provider: ProviderDescriptor,
+  model: string,
+  contextTokens: number,
+) {
+  return updateSettings((current) =>
+    withModelContext(current, provider.id, model, contextTokens),
+  );
 }
 
 export function ModelSection({
@@ -44,6 +68,7 @@ export function ModelSection({
   settings: Settings;
 }) {
   const t = useT();
+  const locale = useLocale();
   const selectId = useId();
   const customId = useId();
   const customHelpId = useId();
@@ -53,9 +78,18 @@ export function ModelSection({
   const [customSelected, setCustomSelected] = useState(isCustom);
   const [custom, setCustom] = useState(isCustom ? current : "");
   const [saved, setSaved] = useState(false);
-  const [loadedModels, setLoadedModels] = useState<string[]>([]);
+  const [loadedModels, setLoadedModels] = useState<ModelInfo[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ kind: "idle" });
-  const options = [...new Set([...provider.models, ...loadedModels])];
+  const options = [
+    ...new Set([...provider.models, ...loadedModels.map((model) => model.id)]),
+  ];
+  const loadedContext = (id: string) =>
+    loadedModels.find((model) => model.id === id)?.contextTokens;
+  const numbers = new Intl.NumberFormat(locale);
+  const contextTokens =
+    current === undefined
+      ? undefined
+      : contextTokensFor(settings, provider.id, current);
 
   const onLoadModels = async () => {
     setLoadState({ kind: "loading" });
@@ -66,8 +100,12 @@ export function ModelSection({
     }
     setLoadedModels(result.models);
     setLoadState({ kind: "loaded", count: result.models.length });
-    if (current !== undefined && result.models.includes(current)) {
+    const listed = result.models.find((model) => model.id === current);
+    if (current !== undefined && listed) {
       setCustomSelected(false);
+      if (listed.contextTokens !== undefined) {
+        void rememberContext(provider, current, listed.contextTokens);
+      }
     }
   };
 
@@ -88,7 +126,7 @@ export function ModelSection({
     event.preventDefault();
     const parsed = modelIdSchema.safeParse(custom);
     if (!parsed.success) return;
-    await saveModel(provider, parsed.data);
+    await saveModel(provider, parsed.data, loadedContext(parsed.data));
     setSaved(true);
   };
 
@@ -108,7 +146,9 @@ export function ModelSection({
             return;
           }
           setCustomSelected(false);
-          if (value !== NONE) void saveModel(provider, value);
+          if (value !== NONE) {
+            void saveModel(provider, value, loadedContext(value));
+          }
         }}
         className={fieldClass}
       >
@@ -126,6 +166,18 @@ export function ModelSection({
         ))}
         <option value={CUSTOM}>{t("settings.modelCustom")}</option>
       </select>
+
+      {current !== undefined && (
+        <p className={helpClass}>
+          {contextTokens === undefined
+            ? t("settings.contextUnknown", {
+                tokens: numbers.format(DEFAULT_CONTEXT_TOKENS),
+              })
+            : t("settings.contextKnown", {
+                tokens: numbers.format(contextTokens),
+              })}
+        </p>
+      )}
 
       {customSelected && (
         <form

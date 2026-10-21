@@ -4,6 +4,7 @@ import { DEFAULT_PROVIDER_ID, PROVIDERS } from "../ai/providers/catalog";
 import { PROVIDER_IDS, type ProviderId } from "../ai/types";
 import { detectLocale, type Locale, LOCALES } from "../i18n";
 import { siteOrigin } from "../sites/sites";
+import { INPUT_LENGTHS } from "../context/inputBudget";
 
 export const SETTINGS_VERSION = 1;
 
@@ -63,6 +64,17 @@ const settingsSchema = z.object({
     ])
     .default([])
     .catch([]),
+  /** Keep finished summaries on this device so revisiting a page needs no AI call. */
+  saveSummaries: z.boolean().default(true).catch(true),
+  /** Keep the original article text collapsed under the summary. */
+  collapseFullText: z.boolean().default(true).catch(true),
+  /** "Long articles": how much article text to send, capped by the model's context. */
+  inputLength: z.enum(INPUT_LENGTHS).default("medium").catch("medium"),
+  /** Context windows (tokens) learned from live model lists, keyed "provider/model". */
+  modelContextTokens: z
+    .record(z.string(), z.number().int().positive())
+    .default({})
+    .catch({}),
   // prefault parses `{}` through the schema, so every reading field gets its default.
   reading: readingSchema.prefault({}).catch(() => readingSchema.parse({})),
 });
@@ -93,6 +105,41 @@ export function modelFor(
   providerId: ProviderId,
 ): string | undefined {
   return settings.models[providerId] ?? PROVIDERS[providerId].defaultModel;
+}
+
+function modelKey(providerId: ProviderId, model: string): string {
+  return `${providerId}/${model}`;
+}
+
+/**
+ * A model's context window (tokens): learned from its provider's live model list, else
+ * the curated value; `undefined` when unknown.
+ */
+export function contextTokensFor(
+  settings: Settings,
+  providerId: ProviderId,
+  model: string,
+): number | undefined {
+  return (
+    settings.modelContextTokens[modelKey(providerId, model)] ??
+    PROVIDERS[providerId].contextTokens[model]
+  );
+}
+
+/** Returns settings remembering a model's context window from a live model list. */
+export function withModelContext(
+  settings: Settings,
+  providerId: ProviderId,
+  model: string,
+  contextTokens: number,
+): Settings {
+  return {
+    ...settings,
+    modelContextTokens: {
+      ...settings.modelContextTokens,
+      [modelKey(providerId, model)]: contextTokens,
+    },
+  };
 }
 
 /** Returns settings with `origin` added to or removed from the allow-list. */

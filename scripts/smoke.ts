@@ -2,7 +2,7 @@
  * Diagnostics against live AI providers, outside the extension.
  *
  *   bun run smoke <url> [--provider nvidia|groq|gemini|openrouter|anthropic|openai] [--model <id>]
- *                       [--max-chars <n>] [--locale en|tr] [--raw]
+ *                       [--max-chars <n>] [--locale en|tr] [--raw] [--simple]
  *     Runs the real reading view pipeline (extraction → prompt → provider → JSON Lines).
  *     --raw also prints the model's raw output for each attempt.
  *
@@ -23,6 +23,7 @@ import {
   PROVIDER_IDS,
   PROVIDERS,
   type ProviderId,
+  type ReadingViewChunk,
   detectLocale,
   type Locale,
   NVIDIA_DEFAULT_MODEL,
@@ -74,6 +75,7 @@ interface Args {
   ping: boolean;
   listModels: boolean;
   raw: boolean;
+  simple: boolean;
   locale: Locale;
 }
 
@@ -87,6 +89,7 @@ function parseArgs(argv: string[]): Args {
     listModels: false,
     locale: "en",
     raw: false,
+    simple: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -100,6 +103,7 @@ function parseArgs(argv: string[]): Args {
       }
       args.providerId = id;
     } else if (arg === "--raw") args.raw = true;
+    else if (arg === "--simple") args.simple = true;
     else if (arg === "--locale") args.locale = detectLocale([argv[++i] ?? ""]);
     else if (arg === "--model") args.model = argv[++i];
     else if (arg === "--max-chars") args.maxChars = Number(argv[++i]);
@@ -213,6 +217,23 @@ async function loadPage(url: string): Promise<Document> {
   return new JSDOM(await response.text(), { url }).window.document;
 }
 
+function logChunk(chunk: ReadingViewChunk): void {
+  switch (chunk.type) {
+    case "tldr":
+      log(`TL;DR • ${chunk.text}`);
+      return;
+    case "actionItem":
+      log(`TODO  ☐ ${chunk.text}`);
+      return;
+    case "section":
+      log(`SECTION ${chunk.title} — ${chunk.summary}`);
+      for (const point of chunk.keyPoints) log(`    - ${point}`);
+      return;
+    case "keyTerm":
+      log(`TERM  ${chunk.term}: ${chunk.explanation}`);
+  }
+}
+
 async function readingView(
   providerId: ProviderId,
   apiKey: string,
@@ -221,6 +242,7 @@ async function readingView(
   maxChars: number | undefined,
   raw: boolean,
   locale: Locale,
+  simple: boolean,
 ): Promise<boolean> {
   const document = await loadPage(url);
   const base = createProvider(providerId, {
@@ -239,7 +261,7 @@ async function readingView(
 
   let failed = false;
   await runReadingView(
-    { tabId: 0, locale },
+    { tabId: 0, locale, readingLevel: simple ? "simple" : "standard" },
     {
       extract: () => Promise.resolve(extractArticle(document)),
       getApiKey: () => Promise.resolve(apiKey),
@@ -253,13 +275,7 @@ async function readingView(
             );
             break;
           case "chunk":
-            if (message.chunk.type === "tldr") {
-              log(`TL;DR • ${message.chunk.text}`);
-            } else {
-              log(`SECTION ${message.chunk.title} — ${message.chunk.summary}`);
-              for (const point of message.chunk.keyPoints)
-                log(`    - ${point}`);
-            }
+            logChunk(message.chunk);
             break;
           case "done":
             log("Done");
@@ -307,7 +323,7 @@ async function main() {
   }
   if (!args.url) {
     console.error(
-      "Usage: bun run smoke <url> [--provider nvidia|groq|gemini|openrouter|anthropic|openai] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --list-models | --ping",
+      "Usage: bun run smoke <url> [--provider nvidia|groq|gemini|openrouter|anthropic|openai] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] [--simple] | --list-models | --ping",
     );
     process.exit(1);
   }
@@ -319,6 +335,7 @@ async function main() {
     args.maxChars,
     args.raw,
     args.locale,
+    args.simple,
   );
   process.exit(ok ? 0 : 1);
 }

@@ -15,6 +15,7 @@ const input: ReadingViewInput = {
   text: "Article body.",
   lang: "en",
   outputLocale: "tr",
+  readingLevel: "standard",
 };
 
 function sse(events: Record<string, unknown>[]): string[] {
@@ -205,8 +206,12 @@ describe("Anthropic provider", () => {
         new Response(
           JSON.stringify({
             data: [
-              { id: "claude-sonnet-5-5", type: "model" },
-              { id: "claude-haiku-5-5", type: "model" },
+              {
+                id: "claude-sonnet-5-5",
+                type: "model",
+                max_input_tokens: 1_000_000,
+              },
+              { id: "claude-haiku-5-5", type: "model", max_input_tokens: null },
             ],
             has_more: false,
           }),
@@ -216,7 +221,10 @@ describe("Anthropic provider", () => {
 
     expect(await provider.listModels("sk-ant")).toEqual({
       ok: true,
-      models: ["claude-haiku-5-5", "claude-sonnet-5-5"],
+      models: [
+        { id: "claude-haiku-5-5" },
+        { id: "claude-sonnet-5-5", contextTokens: 1_000_000 },
+      ],
     });
   });
 

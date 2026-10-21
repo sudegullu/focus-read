@@ -14,6 +14,7 @@ const input: ReadingViewInput = {
   text: "Body.",
   lang: "en",
   outputLocale: "tr",
+  readingLevel: "standard",
 };
 const MODEL = "chosen-gemini-model";
 
@@ -172,6 +173,7 @@ describe("Gemini provider", () => {
                 {
                   name: "models/a-model",
                   supportedGenerationMethods: ["generateContent"],
+                  inputTokenLimit: 1_048_576,
                 },
               ],
             }),
@@ -195,7 +197,7 @@ describe("Gemini provider", () => {
 
     expect(await provider.listModels("AIza-test")).toEqual({
       ok: true,
-      models: ["a-model", "c-model"],
+      models: [{ id: "a-model", contextTokens: 1_048_576 }, { id: "c-model" }],
     });
     expect(fetch).toHaveBeenCalledTimes(2);
   });

@@ -20,7 +20,18 @@ export type ProviderFailure = {
   retryAfterMs?: number | undefined;
 };
 
-export type ModelListResult = { ok: true; models: string[] } | ProviderFailure;
+export interface ModelInfo {
+  id: string;
+  /** Context window in tokens, when the provider reports it. */
+  contextTokens?: number | undefined;
+}
+
+export type ModelListResult =
+  { ok: true; models: ModelInfo[] } | ProviderFailure;
+
+export const READING_LEVELS = ["standard", "simple"] as const;
+/** "simple" asks for plainer words and shorter sentences ("Explain more simply"). */
+export type ReadingLevel = (typeof READING_LEVELS)[number];
 
 export interface ReadingViewInput {
   title: string;
@@ -28,12 +39,17 @@ export interface ReadingViewInput {
   lang: string | undefined;
   /** Language every generated text must be written in (the user's UI language). */
   outputLocale: Locale;
+  readingLevel: ReadingLevel;
+  /** Set when `text` is a later part of the article ("continue summarizing"). */
+  continuation?: { startPercent: number };
 }
 
 export interface GenerationOptions {
   apiKey: string;
   signal?: AbortSignal;
   model?: string;
+  /** Answer token limit; sized to the article by the reading view's output plan. */
+  maxOutputTokens?: number;
 }
 
 export interface ChatMessage {

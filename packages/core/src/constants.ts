@@ -1,8 +1,40 @@
 /**
- * Maximum characters of extracted page text sent to an AI provider. Longer input is truncated.
- * Sized for free tiers: ~48k chars left NVIDIA's free queue silent for 90s+; 12k answers in ~20s.
+ * Default characters of article text sent to the AI when no budget is given (smoke tests).
+ * The extension sizes it per model and the user's "long articles" setting.
  */
 export const MAX_INPUT_CHARS = 12_000;
+
+/**
+ * "Long articles" setting: characters of article text sent to the AI. Larger is slower;
+ * on free tiers ~48k chars once left NVIDIA's queue silent for 90s+.
+ */
+export const INPUT_LENGTH_CHARS = {
+  short: 12_000,
+  medium: 30_000,
+  long: 60_000,
+  max: 120_000,
+} as const;
+
+/** Assumed context window (tokens) for models whose size is unknown. */
+export const DEFAULT_CONTEXT_TOKENS = 32_768;
+
+/** Cautious characters per token: Turkish and other languages use more tokens than English. */
+export const CHARS_PER_TOKEN = 3;
+
+/** Tokens kept free in the context window for the system prompt and instructions. */
+export const PROMPT_OVERHEAD_TOKENS = 1_500;
+
+/**
+ * Tokens kept free in the context window for the answer (including any reasoning): room
+ * for the longest planned summary.
+ */
+export const ANSWER_RESERVE_TOKENS = 16_384;
+
+/** Never send less than this, even to small models. */
+export const MIN_INPUT_CHARS = 4_000;
+
+/** Characters per word, for rough word counts in labels. */
+export const CHARS_PER_WORD = 6;
 
 /** When truncating, look for a paragraph/sentence boundary within this fraction of the limit. */
 export const TRUNCATE_BOUNDARY_WINDOW = 0.2;
@@ -29,10 +61,20 @@ export const SERVICE_WORKER_KEEPALIVE_MS = 20_000;
 export const KEY_VALIDATION_TIMEOUT_MS = 15_000;
 
 /**
- * Upper bound on tokens the model may generate for one reading view. A full reading view
- * (TL;DR + sections) used well under this with reasoning off; the cap stops runaway output.
+ * Answer token limit when no output plan applies (e.g. direct provider calls). Reading
+ * views size the limit to the article; see `outputPlan`.
  */
-export const MAX_OUTPUT_TOKENS = 4_096;
+export const DEFAULT_OUTPUT_TOKENS = 4_096;
+
+/** Answer token limit for the longest planned summary; also reserved in the context. */
+export const MAX_OUTPUT_TOKENS = 16_384;
+
+/** Smallest answer token limit a plan uses. */
+export const MIN_OUTPUT_TOKENS = 2_048;
+
+/** Planned answer tokens: a base for TL;DR, actions and terms, plus this per section. */
+export const OUTPUT_TOKENS_BASE = 1_500;
+export const OUTPUT_TOKENS_PER_SECTION = 350;
 
 /** Sampling temperature for reading view generation; low for consistent, factual output. */
 export const GENERATION_TEMPERATURE = 0.2;
@@ -40,14 +82,25 @@ export const GENERATION_TEMPERATURE = 0.2;
 /** How many times to retry when the model output contains no usable TL;DR. */
 export const MAX_INVALID_OUTPUT_RETRIES = 1;
 
-/** Maximum TL;DR bullets shown, even if the model returns more. */
-export const MAX_TLDR_ITEMS = 3;
+/** Most key points any plan asks for per section; the output schema keeps at most this many. */
+export const MAX_KEY_POINTS_PER_SECTION = 5;
 
-/** Maximum sections shown, even if the model returns more. */
-export const MAX_SECTIONS = 10;
+/**
+ * Summary size grows with the article: about one section per this many words sent, within
+ * the range, plus a little slack over the target before extra sections are dropped.
+ */
+export const WORDS_PER_SECTION = { standard: 350, simple: 900 } as const;
+export const SECTION_RANGE = {
+  standard: { min: 3, max: 20 },
+  simple: { min: 2, max: 8 },
+} as const;
+export const SECTION_SLACK = 2;
 
-/** Maximum key points kept per section. */
-export const MAX_KEY_POINTS_PER_SECTION = 4;
+/** Articles at least this long (words sent) get the fuller TL;DR, action and term lists. */
+export const LONG_ARTICLE_WORDS = 6_000;
+
+/** Articles at least this long (words sent) get five key points per section. */
+export const DETAILED_ARTICLE_WORDS = 4_000;
 
 /** Maximum characters accepted for a single text field in model output. */
 export const MAX_CHUNK_TEXT_CHARS = 600;
@@ -89,3 +142,31 @@ export const FALLBACK_LINE_HEIGHT_PX = 24;
 
 /** Browsers render `line-height: normal` at roughly this multiple of the font size. */
 export const NORMAL_LINE_HEIGHT_RATIO = 1.2;
+
+/**
+ * Per-level counts that do not depend on section count. "simple" ("Explain more simply")
+ * stays visibly shorter at every article length.
+ */
+export const OUTPUT_COUNTS = {
+  standard: {
+    regular: { tldr: 3, actionItem: 8, keyTerm: 6 },
+    long: { tldr: 5, actionItem: 12, keyTerm: 10 },
+    keyPoints: { regular: 4, detailed: MAX_KEY_POINTS_PER_SECTION },
+    sentenceWords: 25,
+  },
+  simple: {
+    regular: { tldr: 2, actionItem: 5, keyTerm: 4 },
+    long: { tldr: 3, actionItem: 6, keyTerm: 5 },
+    keyPoints: { regular: 2, detailed: 2 },
+    sentenceWords: 10,
+  },
+} as const;
+
+/** Saved summaries: at most this many, least recently used removed first. */
+export const SUMMARY_CACHE_MAX_ENTRIES = 50;
+
+/** Saved summaries: total size cap in characters (storage.local allows ~10 MB). */
+export const SUMMARY_CACHE_MAX_CHARS = 1_000_000;
+
+/** Saved summaries expire after this long. */
+export const SUMMARY_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;

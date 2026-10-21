@@ -19,7 +19,13 @@ describe("Groq provider", () => {
 
     const chunks = await collect(
       provider.generateReadingView(
-        { title: "T", text: "Body.", lang: "en", outputLocale: "tr" },
+        {
+          title: "T",
+          text: "Body.",
+          lang: "en",
+          outputLocale: "tr",
+          readingLevel: "standard",
+        },
         { apiKey: "gsk_test" },
       ),
     );

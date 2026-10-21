@@ -126,12 +126,17 @@ All pure functions in `core/transforms`, rendered by the side panel. Zero networ
 
 ## Phase 4 — Full structured output (1–2 weeks incl. user testing)
 
-- [ ] [core] `schemas/readingView.ts` per contract in `CLAUDE.md`
-- [ ] [core] `prompts/v2.ts` producing full `ReadingView`
-- [ ] [core] JSON Lines stream parser: line buffering across network chunks, per-line Zod validation, skip malformed lines, report missing required parts
-- [ ] Invalid output → one retry → graceful error
-- [ ] UI: TL;DR, sections, action-item checklist, key terms, "Explain more simply"
-- [ ] Cache results per URL + prompt version in `storage.local` (with size cap)
+- [x] [core] Chunk schemas for the full contract: tldr, actionItem, section, keyTerm (readingLevel comes from the request)
+- [x] [core] `prompts/v3.ts` producing the full reading view in reading order; "simple" level for "Explain more simply"
+- [x] [core] JSON stream parser (done in Phase 1–2; accepts any complete object)
+- [x] Invalid output → one retry → graceful error (no retry once anything was shown)
+- [x] UI: TL;DR, action-item checklist, sections, key terms, "Explain more simply" / back to normal
+- [x] Saved summaries in `storage.local`: key = SHA-256 of provider, model, prompt version, language, level and input text; 50 entries / ~1 MB / 30 days, LRU; ticks saved; "Summarize again" bypasses; switch + delete in settings
+- [x] Context-aware input size: per-model context windows (curated + learned from live model lists), "Long articles" setting (12k/30k/60k/120k chars) capped by the model; panel shows the share sent
+- [x] Summary size grows with the article (output plan: ~1 section per 350 words, 3–20; answer limit up to 16k tokens); prompt v4
+- [x] Very long articles: "Summarize the rest" continues from where the last part stopped; parts stack below, each saved separately
+- [x] Reader page: "Open in a separate page" shows the reading view in its own tab (snapshot in storage.session, last 10, source link)
+- [x] Original article text collapsible in panel and reader page (remembered in settings)
 - [ ] Test with 5+ ADHD users; collect feedback on length, tone, layout
 
 **Exit:** full reading view on 10 fixture articles; schema tests pass; user feedback recorded.
@@ -141,7 +146,7 @@ All pure functions in `core/transforms`, rendered by the side panel. Zero networ
 ## Phase 5 — Website + privacy policy (3–5 days)
 
 - [ ] [web] Astro: landing, install guide, BYOK how-to per provider, FAQ
-- [ ] Privacy policy (no backend, no telemetry, keys local, content goes only to chosen provider)
+- [ ] Privacy policy (no backend, no telemetry, keys local, content goes only to chosen provider; saved summaries and ticks stay in this browser, can be turned off and deleted; per-provider data-use notes for Gemini/OpenRouter free tiers)
 - [ ] EN + TR; WCAG 2.2 AA check
 
 ## Phase 6 — Hardening & Chrome Web Store (1 week)
