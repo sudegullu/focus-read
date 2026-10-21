@@ -1,16 +1,18 @@
+import { NVIDIA_DEFAULT_MODEL } from "./catalog";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AI_FIRST_RESPONSE_TIMEOUT_MS,
   AI_IDLE_TIMEOUT_MS,
 } from "../../constants";
 import { AIProviderError } from "../errors";
-import { collect, openAIStream, streamingResponse } from "../../test/helpers";
-import type { ReadingViewInput } from "../types";
 import {
-  createNvidiaProvider,
-  NVIDIA_BASE_URL,
-  NVIDIA_DEFAULT_MODEL,
-} from "./nvidia";
+  collect,
+  openAIStream,
+  streamingResponse,
+  requestUrl,
+} from "../../test/helpers";
+import type { ReadingViewInput } from "../types";
+import { createNvidiaProvider, NVIDIA_BASE_URL } from "./nvidia";
 
 const input: ReadingViewInput = {
   title: "Title",
@@ -282,6 +284,37 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
     });
     await vi.advanceTimersByTimeAsync(AI_IDLE_TIMEOUT_MS + 1);
     await assertion;
+  });
+
+  describe("listModels", () => {
+    it("returns sorted, de-duplicated model ids", async () => {
+      const { fetch, provider } = setup(
+        () =>
+          new Response(
+            JSON.stringify({
+              data: [{ id: "b/m" }, { id: "a/m" }, { id: "b/m" }],
+            }),
+            { status: 200 },
+          ),
+      );
+
+      expect(await provider.listModels("key")).toEqual({
+        ok: true,
+        models: ["a/m", "b/m"],
+      });
+      expect(requestUrl(fetch.mock.calls[0]?.[0])).toBe(
+        `${NVIDIA_BASE_URL}/models`,
+      );
+    });
+
+    it("reports provider errors", async () => {
+      const { provider } = setup(() => errorResponse(401));
+
+      expect(await provider.listModels("bad")).toEqual({
+        ok: false,
+        code: "invalid_key",
+      });
+    });
   });
 
   describe("validateKey", () => {

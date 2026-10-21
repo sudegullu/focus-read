@@ -49,3 +49,15 @@ export function openAIStream(deltas: readonly string[], done = true): string[] {
   );
   return done ? [...events, "data: [DONE]\n\n"] : events;
 }
+
+/** URL of a mocked fetch call, whatever form the caller passed it in. */
+export function requestUrl(input: string | URL | Request | undefined): string {
+  if (input === undefined) return "";
+  if (typeof input === "string") return input;
+  return input instanceof URL ? input.href : input.url;
+}
+
+/** Parsed JSON body of a mocked fetch call; `undefined` when it has no string body. */
+export function requestJson(init: RequestInit | undefined): unknown {
+  return typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+}

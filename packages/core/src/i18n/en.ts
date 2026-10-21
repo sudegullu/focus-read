@@ -39,6 +39,11 @@ export const en = {
   "settings.modelCustom": "Other model…",
   "settings.modelCustomLabel": "Model id",
   "settings.modelCustomHelp": "Any chat model id from {provider}'s model list.",
+  "settings.providerFree": "{provider} (free tier)",
+  "settings.loadModels": "Show all models from {provider}",
+  "settings.modelsLoading": "Loading models from {provider}…",
+  "settings.modelsLoaded":
+    "{count} models loaded. Pick one from the list above.",
   "settings.save": "Save",
   "settings.saved": "Saved.",
   "key.storageNote":
@@ -63,6 +68,8 @@ export const en = {
   "error.input_too_long": "This page is too long for the AI model.",
   "error.invalid_output":
     "The AI answer came back in an unexpected format. Try again.",
+  "error.refused":
+    "The AI declined to summarize this page. Try another page or another model.",
   "error.timeout":
     "{provider} is taking too long to answer. It may be busy; try again in a moment.",
   "error.network":

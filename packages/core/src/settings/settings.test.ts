@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NVIDIA_DEFAULT_MODEL } from "../ai/providers/nvidia";
+import { NVIDIA_DEFAULT_MODEL } from "../ai/providers/catalog";
 import {
   DEFAULT_SETTINGS,
   modelFor,

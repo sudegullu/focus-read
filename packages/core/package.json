@@ -4,12 +4,14 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./extraction": "./src/extraction/index.ts"
+    "./extraction": "./src/extraction/index.ts",
+    "./providers": "./src/ai/providers/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.0.0",
     "@mozilla/readability": "0.6.0",
     "zod": "4.6.7"
   },

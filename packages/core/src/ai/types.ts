@@ -2,12 +2,18 @@ import type { Locale } from "../i18n";
 import type { AIErrorCode } from "./errors";
 import type { ReadingViewChunk } from "./schemas/readingViewChunk";
 
-export const PROVIDER_IDS = ["nvidia"] as const;
+export const PROVIDER_IDS = ["nvidia", "groq", "anthropic"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
-export type KeyValidationResult =
-  | { ok: true }
-  | { ok: false; code: AIErrorCode; retryAfterMs?: number | undefined };
+export type KeyValidationResult = { ok: true } | ProviderFailure;
+
+export type ProviderFailure = {
+  ok: false;
+  code: AIErrorCode;
+  retryAfterMs?: number | undefined;
+};
+
+export type ModelListResult = { ok: true; models: string[] } | ProviderFailure;
 
 export interface ReadingViewInput {
   title: string;
@@ -31,6 +37,8 @@ export interface ChatMessage {
 export interface AIProvider {
   readonly id: ProviderId;
   validateKey(key: string, signal?: AbortSignal): Promise<KeyValidationResult>;
+  /** Models this key can use, from the provider's own model list. */
+  listModels(key: string, signal?: AbortSignal): Promise<ModelListResult>;
   generateReadingView(
     input: ReadingViewInput,
     options: GenerationOptions,

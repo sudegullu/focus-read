@@ -52,16 +52,28 @@ export const runtimeRequestSchema = z.discriminatedUnion("type", [
     providerId: z.enum(PROVIDER_IDS),
     key: z.string().trim().min(1),
   }),
+  /** Lists models using the key already stored for the provider. */
+  z.object({
+    type: z.literal("listModels"),
+    providerId: z.enum(PROVIDER_IDS),
+  }),
 ]);
 export type RuntimeRequest = z.infer<typeof runtimeRequestSchema>;
 
+const providerFailureSchema = z.object({
+  ok: z.literal(false),
+  code: z.enum(AI_ERROR_CODES),
+  retryAfterMs: z.number().nonnegative().optional(),
+});
+
 export const keyValidationResultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }),
-  z.object({
-    ok: z.literal(false),
-    code: z.enum(AI_ERROR_CODES),
-    retryAfterMs: z.number().nonnegative().optional(),
-  }),
+  providerFailureSchema,
+]);
+
+export const modelListResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), models: z.array(z.string()) }),
+  providerFailureSchema,
 ]);
 
 /** Result returned by the content script; validated in the background before use. */

@@ -1,7 +1,7 @@
 import { READING_VIEW_PORT } from "@focusread/core";
 import { browser } from "wxt/browser";
 import { handleReadingViewPort } from "@/lib/readingViewPort";
-import { handleRuntimeRequest } from "@/lib/runtimeMessages";
+import { handleRuntimeRequest } from "@/lib/runtimeHandlers";
 
 export default defineBackground(() => {
   // Handling the click ourselves (instead of openPanelOnActionClick) guarantees the

@@ -87,7 +87,11 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 ## Phase 2 — Settings & providers (1 week)
 
 - [x] [core] `settings/`: Zod schema + defaults, versioned; each corrupt field falls back on its own
-- [ ] [core] OpenAI adapter (reuses `openai-compatible` base), Anthropic adapter (`anthropic-dangerous-direct-browser-access` header), Gemini adapter — same interface, same test suite shape
+- [x] [core] Groq adapter (reuses `openai-compatible` base, free tier)
+- [x] [core] Anthropic adapter via official SDK (`dangerouslyAllowBrowser`, server-side refusal fallbacks, `refused` error); +320 kB, background bundle only
+- [x] [core] `listModels` on every adapter; settings can load the provider's live model list
+- [x] [core] Provider catalog (metadata, UI-safe) split from adapters (`@focusread/core/providers`, background only)
+- [ ] [core] OpenAI adapter (reuses `openai-compatible` base) and Gemini adapter; no verified default models, so users pick from the live list
 - [ ] [core] Optional Chrome built-in Summarizer fallback (feature-detected, no key)
 - [x] [ext] Options page: provider select, key entry, "Save and test" (`validateKey` in background), remove key; side panel links to it
 - [x] Honest storage copy: "stored locally on this device, not encrypted"

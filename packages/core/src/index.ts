@@ -11,6 +11,7 @@ export type {
   AIProvider,
   GenerationOptions,
   KeyValidationResult,
+  ModelListResult,
   ProviderDeps,
   ProviderId,
   ReadingViewInput,
@@ -26,12 +27,8 @@ export {
   DEFAULT_PROVIDER_ID,
   type ProviderDescriptor,
   PROVIDERS,
-} from "./ai/providers/registry";
-export {
-  createNvidiaProvider,
-  NVIDIA_BASE_URL,
-  NVIDIA_DEFAULT_MODEL,
-} from "./ai/providers/nvidia";
+} from "./ai/providers/catalog";
+export { NVIDIA_DEFAULT_MODEL } from "./ai/providers/catalog";
 
 export {
   APP_ERROR_CODES,
@@ -41,6 +38,7 @@ export {
   type PanelToBackgroundMessage,
   panelToBackgroundSchema,
   keyValidationResultSchema,
+  modelListResultSchema,
   READING_VIEW_PORT,
   type RuntimeRequest,
   runtimeRequestSchema,

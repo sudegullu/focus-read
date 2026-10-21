@@ -1,9 +1,8 @@
 import type { AIProvider, ProviderDeps } from "../types";
+import { NVIDIA_DEFAULT_MODEL } from "./catalog";
 import { createOpenAICompatibleProvider } from "./openaiCompatible";
 
 export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
-export const NVIDIA_HOST_PERMISSION = "https://integrate.api.nvidia.com/*";
-export const NVIDIA_DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 /**
  * Nemotron reasons before answering by default. On the free tier that took 90s+ and 30k

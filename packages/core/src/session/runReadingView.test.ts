@@ -25,6 +25,7 @@ function fakeProvider(
   return {
     id: "nvidia",
     validateKey: () => Promise.resolve({ ok: true }),
+    listModels: () => Promise.resolve({ ok: true, models: [] }),
     generateReadingView: generate,
   };
 }

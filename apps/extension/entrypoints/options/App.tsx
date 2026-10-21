@@ -92,7 +92,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
         >
           {PROVIDER_IDS.map((id) => (
             <option key={id} value={id}>
-              {PROVIDERS[id].label}
+              {PROVIDERS[id].free
+                ? t("settings.providerFree", { provider: PROVIDERS[id].label })
+                : PROVIDERS[id].label}
             </option>
           ))}
         </select>

@@ -7,7 +7,12 @@ import {
   KEY_VALIDATION_TIMEOUT_MS,
   MAX_OUTPUT_TOKENS,
 } from "../../constants";
-import { type AIErrorCode, AIProviderError, isAbortError } from "../errors";
+import {
+  type AIErrorCode,
+  AIProviderError,
+  isAbortError,
+  toFailure,
+} from "../errors";
 import { parseRetryAfter } from "../http/retryAfter";
 import { streamReadingView } from "../readingView";
 import { parseSSE } from "../stream/sse";
@@ -17,6 +22,7 @@ import type {
   ChatMessage,
   GenerationOptions,
   KeyValidationResult,
+  ModelListResult,
   ProviderDeps,
   ProviderId,
 } from "../types";
@@ -40,6 +46,10 @@ const streamEventSchema = z.object({
     )
     .nullish(),
   error: z.object({ message: z.string().nullish() }).nullish(),
+});
+
+const modelListSchema = z.object({
+  data: z.array(z.object({ id: z.string().min(1) })),
 });
 
 /** Base adapter for providers that implement the OpenAI Chat Completions API. */
@@ -130,13 +140,31 @@ export function createOpenAICompatibleProvider(
       } catch (error) {
         const providerError = toProviderError(error, idle.timedOut);
         if (!(providerError instanceof AIProviderError)) throw providerError;
-        return providerError.retryAfterMs === undefined
-          ? { ok: false, code: providerError.code }
-          : {
-              ok: false,
-              code: providerError.code,
-              retryAfterMs: providerError.retryAfterMs,
-            };
+        return toFailure(providerError);
+      } finally {
+        idle.dispose();
+      }
+    },
+
+    async listModels(
+      key: string,
+      signal?: AbortSignal,
+    ): Promise<ModelListResult> {
+      const idle = createIdleTimeout(KEY_VALIDATION_TIMEOUT_MS, signal);
+      try {
+        const response = await deps.fetch(`${config.baseUrl}/models`, {
+          headers: { Authorization: `Bearer ${key}` },
+          signal: idle.signal,
+        });
+        if (!response.ok) throw await errorFromResponse(response);
+        const parsed = modelListSchema.safeParse(await response.json());
+        if (!parsed.success) throw new AIProviderError("unknown");
+        const ids = parsed.data.data.map((model) => model.id);
+        return { ok: true, models: [...new Set(ids)].sort() };
+      } catch (error) {
+        const providerError = toProviderError(error, idle.timedOut);
+        if (!(providerError instanceof AIProviderError)) throw providerError;
+        return toFailure(providerError);
       } finally {
         idle.dispose();
       }

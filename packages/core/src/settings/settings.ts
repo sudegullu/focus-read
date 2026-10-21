@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_PROVIDER_ID, PROVIDERS } from "../ai/providers/registry";
+import { DEFAULT_PROVIDER_ID, PROVIDERS } from "../ai/providers/catalog";
 import { PROVIDER_IDS, type ProviderId } from "../ai/types";
 import { detectLocale, type Locale, LOCALES } from "../i18n";
 

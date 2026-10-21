@@ -1,27 +1,31 @@
 /**
- * Diagnostics against the live NVIDIA API, outside the extension.
+ * Diagnostics against live AI providers, outside the extension.
  *
- *   bun run smoke <url> [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw]
+ *   bun run smoke <url> [--provider nvidia|groq|anthropic] [--model <id>]
+ *                       [--max-chars <n>] [--locale en|tr] [--raw]
  *     Runs the real reading view pipeline (extraction → prompt → provider → JSON Lines).
  *     --raw also prints the model's raw output for each attempt.
  *
  *   bun run smoke --ping
- *     Sends a tiny request to each candidate model in parallel; reports status and latency.
+ *     NVIDIA only: sends a tiny request to each candidate model in parallel.
  *
- * Reads the key from NVIDIA_API_KEY. Never prints the key or the request body.
+ * Reads the key from NVIDIA_API_KEY, GROQ_API_KEY or ANTHROPIC_API_KEY (per --provider).
+ * Never prints the key or the request body.
  */
 import {
   type AIProvider,
   AIProviderError,
   DEFAULT_PROVIDER_ID,
+  PROVIDER_IDS,
+  PROVIDERS,
+  type ProviderId,
   detectLocale,
   type Locale,
-  NVIDIA_BASE_URL,
   NVIDIA_DEFAULT_MODEL,
-  PROVIDERS,
   runReadingView,
 } from "@focusread/core";
 import { extractArticle } from "@focusread/core/extraction";
+import { createProvider, NVIDIA_BASE_URL } from "@focusread/core/providers";
 import { JSDOM } from "jsdom";
 
 const ERROR_BODY_PREVIEW_CHARS = 300;
@@ -45,7 +49,18 @@ const seconds = (from: number) =>
   `${((performance.now() - from) / 1_000).toFixed(1)}s`;
 const log = (message: string) => console.log(`[${seconds(start)}] ${message}`);
 
+const API_KEY_ENV: Record<ProviderId, string> = {
+  nvidia: "NVIDIA_API_KEY",
+  groq: "GROQ_API_KEY",
+  anthropic: "ANTHROPIC_API_KEY",
+};
+
+function isProviderId(value: string | undefined): value is ProviderId {
+  return (PROVIDER_IDS as readonly (string | undefined)[]).includes(value);
+}
+
 interface Args {
+  providerId: ProviderId;
   url: string | undefined;
   model: string | undefined;
   maxChars: number | undefined;
@@ -56,6 +71,7 @@ interface Args {
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
+    providerId: DEFAULT_PROVIDER_ID,
     url: undefined,
     model: undefined,
     maxChars: undefined,
@@ -66,7 +82,14 @@ function parseArgs(argv: string[]): Args {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--ping") args.ping = true;
-    else if (arg === "--raw") args.raw = true;
+    else if (arg === "--provider") {
+      const id = argv[++i];
+      if (!isProviderId(id)) {
+        console.error(`--provider must be one of: ${PROVIDER_IDS.join(", ")}`);
+        process.exit(1);
+      }
+      args.providerId = id;
+    } else if (arg === "--raw") args.raw = true;
     else if (arg === "--locale") args.locale = detectLocale([argv[++i] ?? ""]);
     else if (arg === "--model") args.model = argv[++i];
     else if (arg === "--max-chars") args.maxChars = Number(argv[++i]);
@@ -181,6 +204,7 @@ async function loadPage(url: string): Promise<Document> {
 }
 
 async function readingView(
+  providerId: ProviderId,
   apiKey: string,
   url: string,
   model: string | undefined,
@@ -189,7 +213,7 @@ async function readingView(
   locale: Locale,
 ): Promise<boolean> {
   const document = await loadPage(url);
-  const base = PROVIDERS[DEFAULT_PROVIDER_ID].create({
+  const base = createProvider(providerId, {
     fetch: createLoggingFetch(raw),
   });
   const provider: AIProvider = model
@@ -199,7 +223,9 @@ async function readingView(
           base.generateReadingView(input, { ...options, model }),
       }
     : base;
-  log(`Model: ${model ?? NVIDIA_DEFAULT_MODEL}`);
+  log(
+    `Provider: ${providerId}, model: ${model ?? PROVIDERS[providerId].defaultModel}`,
+  );
 
   let failed = false;
   await runReadingView(
@@ -248,23 +274,25 @@ async function readingView(
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const apiKey = process.env.NVIDIA_API_KEY;
+  const keyEnv = API_KEY_ENV[args.providerId];
+  const apiKey = process.env[keyEnv];
   if (!apiKey) {
-    console.error("Set NVIDIA_API_KEY first.");
+    console.error(`Set ${keyEnv} first.`);
     process.exit(1);
   }
 
-  if (args.ping) {
+  if (args.ping && args.providerId === "nvidia") {
     await ping(apiKey);
     return;
   }
   if (!args.url) {
     console.error(
-      "Usage: bun run smoke <url> [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --ping",
+      "Usage: bun run smoke <url> [--provider nvidia|groq|anthropic] [--model <id>] [--max-chars <n>] [--locale en|tr] [--raw] | --ping",
     );
     process.exit(1);
   }
   const ok = await readingView(
+    args.providerId,
     apiKey,
     args.url,
     args.model,

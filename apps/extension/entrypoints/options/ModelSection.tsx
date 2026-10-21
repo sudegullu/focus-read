@@ -1,10 +1,13 @@
 import {
+  type AIErrorCode,
   modelIdSchema,
   type ProviderDescriptor,
   type Settings,
 } from "@focusread/core";
 import { useT } from "@focusread/ui";
 import { type FormEvent, useId, useState } from "react";
+import { useHasApiKey } from "@/hooks/useHasApiKey";
+import { requestModelList } from "@/lib/runtimeMessages";
 import { updateSettings } from "@/lib/settingsStorage";
 import {
   fieldClass,
@@ -14,6 +17,12 @@ import {
 } from "@/lib/styles";
 
 const CUSTOM = "__custom__";
+
+type LoadState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "loaded"; count: number }
+  | { kind: "failed"; code: AIErrorCode };
 
 /** Stores `model` for the provider; the provider default is stored as "no override". */
 function saveModel(provider: ProviderDescriptor, model: string) {
@@ -36,11 +45,40 @@ export function ModelSection({
   const selectId = useId();
   const customId = useId();
   const customHelpId = useId();
+  const hasKey = useHasApiKey(provider.id);
   const current = settings.models[provider.id] ?? provider.defaultModel;
   const isCurated = provider.models.includes(current);
   const [customSelected, setCustomSelected] = useState(!isCurated);
   const [custom, setCustom] = useState(isCurated ? "" : current);
   const [saved, setSaved] = useState(false);
+  const [loadedModels, setLoadedModels] = useState<string[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>({ kind: "idle" });
+  const options = [...new Set([...provider.models, ...loadedModels])];
+
+  const onLoadModels = async () => {
+    setLoadState({ kind: "loading" });
+    const result = await requestModelList(provider.id);
+    if (!result.ok) {
+      setLoadState({ kind: "failed", code: result.code });
+      return;
+    }
+    setLoadedModels(result.models);
+    setLoadState({ kind: "loaded", count: result.models.length });
+    if (result.models.includes(current)) setCustomSelected(false);
+  };
+
+  const loadMessage = (() => {
+    switch (loadState.kind) {
+      case "idle":
+        return undefined;
+      case "loading":
+        return t("settings.modelsLoading", { provider: provider.label });
+      case "loaded":
+        return t("settings.modelsLoaded", { count: loadState.count });
+      case "failed":
+        return t(`error.${loadState.code}`, { provider: provider.label });
+    }
+  })();
 
   const onSaveCustom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,7 +108,7 @@ export function ModelSection({
         }}
         className={fieldClass}
       >
-        {provider.models.map((model) => (
+        {options.map((model) => (
           <option key={model} value={model}>
             {model === provider.defaultModel
               ? t("settings.modelDefault", { model })
@@ -114,8 +152,18 @@ export function ModelSection({
           </p>
         </form>
       )}
+      {hasKey && (
+        <button
+          type="button"
+          onClick={() => void onLoadModels()}
+          disabled={loadState.kind === "loading"}
+          className={`${secondaryButtonClass} self-start`}
+        >
+          {t("settings.loadModels", { provider: provider.label })}
+        </button>
+      )}
       <p role="status" className="text-sm">
-        {saved ? t("settings.saved") : undefined}
+        {saved ? t("settings.saved") : loadMessage}
       </p>
     </div>
   );

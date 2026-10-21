@@ -1,10 +1,10 @@
 import {
   panelToBackgroundSchema,
   type ReadingViewRequest,
-  PROVIDERS,
   runReadingView,
   SERVICE_WORKER_KEEPALIVE_MS,
 } from "@focusread/core";
+import { createProvider } from "@focusread/core/providers";
 import type { Browser } from "wxt/browser";
 import { getApiKey } from "./apiKeyStorage";
 import { runExtraction } from "./browserApi";
@@ -61,7 +61,7 @@ async function startReadingView(
   signal: AbortSignal,
 ): Promise<void> {
   const settings = await getSettings();
-  const provider = PROVIDERS[settings.providerId].create({
+  const provider = createProvider(settings.providerId, {
     fetch: (input, init) => fetch(input, init),
   });
   const model = settings.models[settings.providerId];

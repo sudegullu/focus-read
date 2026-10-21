@@ -41,6 +41,11 @@ export const tr: Record<MessageKey, string> = {
   "settings.modelCustomLabel": "Model kimliği",
   "settings.modelCustomHelp":
     "{provider} model listesindeki herhangi bir sohbet modeli kimliği.",
+  "settings.providerFree": "{provider} (ücretsiz katman)",
+  "settings.loadModels": "{provider} modellerinin tümünü göster",
+  "settings.modelsLoading": "{provider} modelleri yükleniyor…",
+  "settings.modelsLoaded":
+    "{count} model yüklendi. Yukarıdaki listeden birini seç.",
   "settings.save": "Kaydet",
   "settings.saved": "Kaydedildi.",
   "key.storageNote":
@@ -65,6 +70,8 @@ export const tr: Record<MessageKey, string> = {
   "error.input_too_long": "Bu sayfa yapay zekâ modeli için çok uzun.",
   "error.invalid_output":
     "Yapay zekâ yanıtı beklenmeyen bir biçimde geldi. Tekrar dene.",
+  "error.refused":
+    "Yapay zekâ bu sayfayı özetlemeyi reddetti. Başka bir sayfa ya da model dene.",
   "error.timeout":
     "{provider} yanıt vermekte çok gecikti. Yoğun olabilir; biraz sonra tekrar dene.",
   "error.network":
