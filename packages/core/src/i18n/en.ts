@@ -11,6 +11,11 @@ export const en = {
   "panel.fullText": "Full text",
   "panel.refresh": "Summarize again",
   "panel.progressLabel": "Reading progress",
+  "panel.onPage": "On the page",
+  "panel.ruler": "Reading ruler",
+  "panel.focusMode": "Focus mode",
+  "panel.onPageHelp":
+    "Dims the page except the line or paragraph under your mouse. Press Esc on the page to turn it off.",
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",

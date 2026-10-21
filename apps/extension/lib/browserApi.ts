@@ -1,7 +1,17 @@
 import { browser, type Browser } from "wxt/browser";
 import { SHORTCUTS_PAGE_URL } from "./commands";
+import { z } from "zod";
+import {
+  OVERLAY_CONTROLLER_KEY,
+  OVERLAY_MODES,
+  type OverlayMode,
+  type OverlayTool,
+} from "./overlayProtocol";
+
+const overlayModeSchema = z.enum(OVERLAY_MODES);
 
 const EXTRACT_SCRIPT_PATH = "/extract.js";
+const OVERLAY_SCRIPT_PATH = "/overlay.js";
 
 export interface ActiveTab {
   id: number;
@@ -66,6 +76,36 @@ export async function runExtraction(tabId: number): Promise<unknown> {
     files: [EXTRACT_SCRIPT_PATH],
   });
   return injection?.result;
+}
+
+/**
+ * Runs in the page's isolated world. Serialized by Chrome, so it must not use anything
+ * from outside its own body; the controller's name is passed in as an argument.
+ */
+function toggleOverlayInPage(controllerKey: string, tool: string): unknown {
+  const scope = globalThis as unknown as Record<
+    string,
+    { toggle?: (tool: string) => unknown } | undefined
+  >;
+  return scope[controllerKey]?.toggle?.(tool);
+}
+
+/** Turns the reading ruler or focus mode on (or off, if already on) in `tabId`. */
+export async function togglePageOverlay(
+  tabId: number,
+  tool: OverlayTool,
+): Promise<OverlayMode> {
+  await browser.scripting.executeScript({
+    target: { tabId },
+    files: [OVERLAY_SCRIPT_PATH],
+  });
+  const [injection] = await browser.scripting.executeScript({
+    target: { tabId },
+    func: toggleOverlayInPage,
+    args: [OVERLAY_CONTROLLER_KEY, tool],
+  });
+  const mode = overlayModeSchema.safeParse(injection?.result);
+  return mode.success ? mode.data : "off";
 }
 
 export function openSettings(): Promise<void> {

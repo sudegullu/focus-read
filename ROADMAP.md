@@ -116,8 +116,8 @@ All pure functions in `core/transforms`, rendered by the side panel. Zero networ
 - [x] Focus emphasis (bold word beginnings) — never called "Bionic Reading"; off by default
 - [x] Paragraph chunking at sentence boundaries (`Intl.Segmenter`, locale-aware)
 - [x] Reading time + progress bar
-- [ ] Reading ruler and focus mode (content script overlay in Shadow DOM)
-- [ ] `prefers-reduced-motion` / `prefers-color-scheme` respected
+- [x] Reading ruler and focus mode: on-demand 2.6 kB page script, closed Shadow DOM, clicks pass through, Esc turns it off
+- [x] `prefers-reduced-motion` / `prefers-color-scheme` respected (no animations in overlays; light/dark tokens)
 - [x] Local view works with **no API key configured**: extraction runs first, the AI summary is an addition
 
 **Exit:** reading view is useful without any provider; transforms have unit tests.

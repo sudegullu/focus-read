@@ -74,6 +74,12 @@ export {
   focusEmphasis,
 } from "./transforms/focusEmphasis";
 export { readingProgress } from "./transforms/progress";
+export {
+  focusRect,
+  lineHeightPx,
+  type Rect,
+  rulerRect,
+} from "./transforms/overlayGeometry";
 
 export {
   DEFAULT_LOCALE,

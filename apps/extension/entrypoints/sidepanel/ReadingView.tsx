@@ -5,7 +5,7 @@ import {
   type ReadingPreferences,
 } from "@focusread/core";
 import { type Translate, useT } from "@focusread/ui";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { openSettings } from "@/lib/browserApi";
 import {
@@ -185,11 +185,14 @@ export function ReadingView({
   state,
   provider,
   preferences,
+  tools,
   onGenerate,
 }: {
   state: ReadingViewState;
   provider: ProviderDescriptor;
   preferences: ReadingPreferences;
+  /** Page tools shown under the header, so they are reachable without scrolling. */
+  tools?: ReactNode;
   onGenerate: () => void;
 }) {
   const t = useT();
@@ -241,6 +244,8 @@ export function ReadingView({
         </p>
         <ReadingProgress />
       </header>
+
+      {tools}
 
       <AiSummary
         ai={ai}

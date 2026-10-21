@@ -74,3 +74,18 @@ export const READING_LIMITS = {
   letterSpacingEm: { min: 0, max: 0.15, default: 0 },
   maxLineWidthCh: { min: 40, max: 90, default: 65 },
 } as const;
+
+/** How dark the page gets outside the reading ruler or focus area (0–1). */
+export const OVERLAY_DIM_OPACITY = 0.55;
+
+/** Reading ruler height, in lines of the text under the pointer. */
+export const RULER_HEIGHT_IN_LINES = 1.6;
+
+/** Space kept bright around the focused block, in pixels. */
+export const FOCUS_PADDING_PX = 8;
+
+/** Line height used when the page's cannot be read. */
+export const FALLBACK_LINE_HEIGHT_PX = 24;
+
+/** Browsers render `line-height: normal` at roughly this multiple of the font size. */
+export const NORMAL_LINE_HEIGHT_RATIO = 1.2;

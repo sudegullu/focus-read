@@ -13,6 +13,11 @@ export const tr: Record<MessageKey, string> = {
   "panel.fullText": "Tam metin",
   "panel.refresh": "Yeniden özetle",
   "panel.progressLabel": "Okuma ilerlemesi",
+  "panel.onPage": "Sayfada",
+  "panel.ruler": "Okuma cetveli",
+  "panel.focusMode": "Odak modu",
+  "panel.onPageHelp":
+    "Fareyle üzerinde durduğun satır ya da paragraf dışında sayfayı karartır. Kapatmak için sayfada Esc tuşuna bas.",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",

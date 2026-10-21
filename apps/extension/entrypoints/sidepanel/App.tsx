@@ -11,6 +11,7 @@ import { useHasApiKey } from "@/hooks/useHasApiKey";
 import { useSettings } from "@/hooks/useSettings";
 import { openSettings } from "@/lib/browserApi";
 import { helpClass, linkButtonClass } from "@/lib/styles";
+import { OverlayControls } from "./OverlayControls";
 import { ReadingView } from "./ReadingView";
 import { SiteToggle } from "./SiteToggle";
 import { useAutoGenerate } from "./useAutoGenerate";
@@ -38,6 +39,7 @@ function Panel({
         state={state}
         provider={provider}
         preferences={settings.reading}
+        tools={<OverlayControls />}
         onGenerate={() => void generate()}
       />
       {state.status === "idle" && hasKey === false && (
