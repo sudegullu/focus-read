@@ -1,7 +1,6 @@
 import type { MessageKey } from "./en";
 
 export const tr: Record<MessageKey, string> = {
-  "panel.noKey": "Başlamak için ayarlardan {provider} API anahtarını ekle.",
   "panel.openSettings": "Ayarları aç",
   "panel.settings": "Ayarlar",
   "panel.alwaysSite": "{site} sitesini her zaman okunur yap",
@@ -9,6 +8,11 @@ export const tr: Record<MessageKey, string> = {
     "Bu panel açıkken, bu sitedeki sayfalar açtığın anda özetlenir. Chrome yalnızca bu site için izin isteyecek.",
   "panel.alwaysSiteDenied":
     "Chrome {site} için izin vermedi, bu yüzden eklenmedi.",
+  "panel.aiNeedsKey":
+    "Yapay zekâ özeti de almak için ayarlardan {provider} API anahtarını ekle. Aşağıdaki okuma görünümü anahtarsız da çalışır.",
+  "panel.fullText": "Tam metin",
+  "panel.refresh": "Yeniden özetle",
+  "panel.progressLabel": "Okuma ilerlemesi",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
@@ -58,6 +62,21 @@ export const tr: Record<MessageKey, string> = {
     "Gemini'nin ücretsiz katmanında Google, gönderdiklerini ürünlerini geliştirmek için kullanabilir. Okuduğun sayfalar özelse ücretli bir anahtar kullan.",
   "settings.noticeOpenRouter":
     "OpenRouter metnini seçtiğin modeli barındıran şirkete iletir. Ücretsiz modellerin sağlayıcıları bu metni saklayabilir veya kullanabilir.",
+  "settings.reading": "Okuma",
+  "settings.font": "Yazı tipi",
+  "settings.fontSans": "Tırnaksız (sans-serif)",
+  "settings.fontSerif": "Tırnaklı (serif)",
+  "settings.fontMono": "Eş aralıklı (monospace)",
+  "settings.fontSize": "Yazı boyutu",
+  "settings.lineHeight": "Satır aralığı",
+  "settings.letterSpacing": "Harf aralığı",
+  "settings.lineWidth": "Satır genişliği",
+  "settings.chunking": "Uzun paragrafları kısa parçalara böl",
+  "settings.focusEmphasis": "Odak vurgusu: her kelimenin başını kalın yaz",
+  "settings.readingReset": "Okuma ayarlarını sıfırla",
+  "settings.preview": "Önizleme",
+  "settings.previewText":
+    "## Kısa parçalara başlamak daha kolaydır\n\nUzun bir metin duvarı bir dağ gibi görünebilir. Aynı kelimeler küçük parçalar halinde geldiğinde başlamak, yerini korumak ve dikkatin dağıldıktan sonra geri dönmek daha kolaydır. Her parça yalnızca bir ya da iki fikir taşır. Okumak sakin hissettirene kadar yazı tipini, boyutu ve aralıkları değiştirebilirsin.\n\n- Bir seferde bir fikir\n\n- Net başlıklar\n\n- Nefes alacak alan",
   "settings.sites": "Her zaman okunur siteler",
   "settings.sitesHelp":
     "FocusRead paneli açıkken, bu sitelerdeki sayfalar açtığın anda özetlenir.",

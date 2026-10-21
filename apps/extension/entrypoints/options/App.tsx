@@ -15,6 +15,7 @@ import { updateSettings } from "@/lib/settingsStorage";
 import { fieldClass, helpClass, labelClass } from "@/lib/styles";
 import { KeySection } from "./KeySection";
 import { ModelSection } from "./ModelSection";
+import { ReadingSection } from "./ReadingSection";
 import { ShortcutsSection } from "./ShortcutsSection";
 import { SitesSection } from "./SitesSection";
 
@@ -115,6 +116,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
           provider={provider}
           settings={settings}
         />
+      </Section>
+
+      <Section title={t("settings.reading")}>
+        <ReadingSection settings={settings} />
       </Section>
 
       <Section title={t("settings.sites")}>

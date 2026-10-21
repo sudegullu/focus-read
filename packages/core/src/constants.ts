@@ -57,3 +57,20 @@ export const ERROR_BODY_MAX_CHARS = 2_000;
 
 /** Average adult silent reading speed used for reading-time estimates. */
 export const READING_WORDS_PER_MINUTE = 230;
+
+/** Paragraphs longer than this are split into smaller chunks at sentence boundaries. */
+export const CHUNK_MAX_CHARS = 280;
+
+/** Focus emphasis bolds this share of each word's letters (rounded up). */
+export const FOCUS_EMPHASIS_RATIO = 0.4;
+
+/** Words up to this many letters get only their first letter bolded. */
+export const FOCUS_EMPHASIS_SHORT_WORD = 3;
+
+/** Allowed ranges and defaults for reading preferences. */
+export const READING_LIMITS = {
+  fontSizePx: { min: 14, max: 32, default: 18 },
+  lineHeight: { min: 1.3, max: 2.4, default: 1.7 },
+  letterSpacingEm: { min: 0, max: 0.15, default: 0 },
+  maxLineWidthCh: { min: 40, max: 90, default: 65 },
+} as const;

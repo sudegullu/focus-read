@@ -16,6 +16,15 @@ const okExtraction = (text = "Article text.") => ({
   article: { title: "Title", text, wordCount: 2, lang: "en" },
 });
 
+const EXTRACTED = {
+  type: "extracted",
+  title: "Title",
+  wordCount: 2,
+  truncated: false,
+  text: "Article text.",
+  lang: "en",
+} as const;
+
 function fakeProvider(
   generate: (
     input: ReadingViewInput,
@@ -50,28 +59,31 @@ function run(
 describe("runReadingView", () => {
   it("emits extracted, chunks and done in order", async () => {
     expect(await run()).toEqual([
-      { type: "extracted", title: "Title", wordCount: 2, truncated: false },
+      EXTRACTED,
       { type: "chunk", chunk: { type: "tldr", text: "Point" } },
       { type: "done" },
     ]);
   });
 
-  it("asks for a key before touching the page", async () => {
-    const extract = vi.fn();
+  it("shows the local reading view without a key, then asks for one", async () => {
+    const generate = vi.fn();
 
     expect(
-      await run({ getApiKey: () => Promise.resolve(undefined), extract }),
-    ).toEqual([{ type: "error", code: "no_key" }]);
-    expect(extract).not.toHaveBeenCalled();
+      await run({
+        getApiKey: () => Promise.resolve(undefined),
+        provider: fakeProvider(generate),
+      }),
+    ).toEqual([EXTRACTED, { type: "error", code: "no_key" }]);
+    expect(generate).not.toHaveBeenCalled();
   });
 
   it("asks for a model when the provider has no default and none was chosen", async () => {
-    const extract = vi.fn();
+    const generate = vi.fn();
 
-    expect(await run({ modelRequired: true, extract })).toEqual([
-      { type: "error", code: "no_model" },
-    ]);
-    expect(extract).not.toHaveBeenCalled();
+    expect(
+      await run({ modelRequired: true, provider: fakeProvider(generate) }),
+    ).toEqual([EXTRACTED, { type: "error", code: "no_model" }]);
+    expect(generate).not.toHaveBeenCalled();
   });
 
   it("reports page_unsupported when the page cannot be scripted", async () => {
@@ -94,7 +106,7 @@ describe("runReadingView", () => {
     ).toEqual([{ type: "error", code: "no_content" }]);
   });
 
-  it("truncates long input and tells the panel", async () => {
+  it("truncates only the AI input; the reading view gets the full text", async () => {
     let sentLength = 0;
     const provider = fakeProvider((input) => {
       sentLength = input.text.length;
@@ -109,6 +121,10 @@ describe("runReadingView", () => {
 
     expect(sentLength).toBeLessThanOrEqual(MAX_INPUT_CHARS);
     expect(messages[0]).toMatchObject({ type: "extracted", truncated: true });
+    expect(messages[0]).toHaveProperty(
+      "text",
+      "x".repeat(MAX_INPUT_CHARS + 500),
+    );
   });
 
   it("forwards provider errors with their retry delay", async () => {
@@ -145,7 +161,7 @@ describe("runReadingView", () => {
       await run({
         getApiKey: () => Promise.reject(new Error("storage broke")),
       }),
-    ).toEqual([{ type: "error", code: "unknown" }]);
+    ).toEqual([EXTRACTED, { type: "error", code: "unknown" }]);
   });
 
   it("asks the provider to write in the requested UI language", async () => {
@@ -172,8 +188,6 @@ describe("runReadingView", () => {
     const messages = await run({ provider }, controller.signal);
 
     expect(receivedSignal).toBe(controller.signal);
-    expect(messages).toEqual([
-      { type: "extracted", title: "Title", wordCount: 2, truncated: false },
-    ]);
+    expect(messages).toEqual([EXTRACTED]);
   });
 });

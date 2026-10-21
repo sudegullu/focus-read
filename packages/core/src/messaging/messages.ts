@@ -33,7 +33,11 @@ export const backgroundToPanelSchema = z.discriminatedUnion("type", [
     type: z.literal("extracted"),
     title: z.string(),
     wordCount: z.number().int().nonnegative(),
+    /** Whether the AI only received the first part of `text`. */
     truncated: z.boolean(),
+    /** Full article text for the local reading view (never truncated). */
+    text: z.string(),
+    lang: z.string().optional(),
   }),
   z.object({ type: z.literal("chunk"), chunk: readingViewChunkSchema }),
   z.object({ type: z.literal("done") }),

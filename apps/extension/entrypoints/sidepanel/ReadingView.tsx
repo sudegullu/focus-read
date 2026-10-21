@@ -2,13 +2,22 @@ import {
   type AppErrorCode,
   estimateReadingMinutes,
   type ProviderDescriptor,
+  type ReadingPreferences,
 } from "@focusread/core";
 import { type Translate, useT } from "@focusread/ui";
+import { useId } from "react";
+import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { openSettings } from "@/lib/browserApi";
-import { buttonClass } from "@/lib/styles";
-import type { ReadingViewState } from "./useReadingView";
+import {
+  buttonClass,
+  linkButtonClass,
+  secondaryButtonClass,
+} from "@/lib/styles";
+import { ReaderText } from "@/components/ReaderText";
+import type { AiState, Article, ReadingViewState } from "./useReadingView";
 
 const MS_PER_SECOND = 1_000;
+const PERCENT = 100;
 
 function errorMessage(
   t: Translate,
@@ -38,122 +47,221 @@ function Skeleton() {
   );
 }
 
-export function ReadingView({
-  state,
+/** Own component so that only this bar re-renders while scrolling. */
+function ReadingProgress() {
+  const t = useT();
+  const percent = Math.round(useScrollProgress() * PERCENT);
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("panel.progressLabel")}
+      aria-valuemin={0}
+      aria-valuemax={PERCENT}
+      aria-valuenow={percent}
+      className="h-1 w-full overflow-hidden rounded bg-muted"
+    >
+      <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+function SettingsButton() {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={() => void openSettings()}
+      className={`${secondaryButtonClass} self-start`}
+    >
+      {t("panel.openSettings")}
+    </button>
+  );
+}
+
+function AiSummary({
+  ai,
+  article,
   provider,
   onGenerate,
 }: {
-  state: ReadingViewState;
+  ai: AiState;
+  article: Article;
   provider: ProviderDescriptor;
   onGenerate: () => void;
 }) {
   const t = useT();
-  const busy = state.status === "loading" || state.status === "streaming";
+
+  if (ai.status === "error") {
+    if (ai.code === "no_key") {
+      return (
+        <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
+          <p className="text-sm">
+            {t("panel.aiNeedsKey", { provider: provider.label })}
+          </p>
+          <SettingsButton />
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
+        <p role="alert" className="text-sm">
+          {errorMessage(t, ai.code, ai.retryAfterMs, provider)}
+        </p>
+        {ai.code === "no_model" ? (
+          <SettingsButton />
+        ) : (
+          <button
+            type="button"
+            onClick={onGenerate}
+            className={`${secondaryButtonClass} self-start`}
+          >
+            {t("panel.tryAgain")}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <section className="flex flex-col gap-4" aria-busy={busy}>
-      {state.status === "idle" && (
-        <button type="button" onClick={onGenerate} className={buttonClass}>
-          {t("panel.makeReadable")}
-        </button>
+    <section
+      className="flex flex-col gap-3"
+      aria-busy={ai.status === "streaming"}
+    >
+      {article.truncated && (
+        <p className="rounded-md bg-muted px-3 py-2 text-sm">
+          {t("panel.truncated")}
+        </p>
       )}
-
-      {state.status === "loading" && (
+      <h3 className="text-sm font-semibold tracking-wide uppercase">
+        {t("panel.tldrHeading")}
+      </h3>
+      <ul
+        className="flex list-disc flex-col gap-2 pl-5 leading-relaxed"
+        aria-live="polite"
+      >
+        {ai.tldr.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
+      </ul>
+      {ai.sections.length > 0 && (
         <>
-          <p className="text-sm text-muted-foreground" role="status">
-            {t("panel.loading")}
-          </p>
-          <Skeleton />
+          <h3 className="mt-2 text-sm font-semibold tracking-wide uppercase">
+            {t("panel.sectionsHeading")}
+          </h3>
+          <ol className="flex flex-col gap-5" aria-live="polite">
+            {ai.sections.map((section, index) => (
+              <li
+                key={index}
+                className="flex flex-col gap-1.5 border-l-2 border-primary/40 pl-3"
+              >
+                <h4 className="leading-snug font-semibold">{section.title}</h4>
+                <p className="leading-relaxed">{section.summary}</p>
+                {section.keyPoints.length > 0 && (
+                  <ul
+                    aria-label={t("panel.keyPoints")}
+                    className="flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed"
+                  >
+                    {section.keyPoints.map((point, pointIndex) => (
+                      <li key={pointIndex}>{point}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
         </>
       )}
-
-      {(state.status === "streaming" || state.status === "done") && (
-        <article className="flex flex-col gap-3">
-          <header className="flex flex-col gap-1">
-            <h2 className="text-base leading-snug font-semibold">
-              {state.title}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {t("panel.readingTime", {
-                minutes: estimateReadingMinutes(state.wordCount),
-              })}
-            </p>
-          </header>
-          {state.truncated && (
-            <p className="rounded-md bg-muted px-3 py-2 text-sm">
-              {t("panel.truncated")}
-            </p>
-          )}
-          <h3 className="text-sm font-semibold tracking-wide uppercase">
-            {t("panel.tldrHeading")}
-          </h3>
-          <ul
-            className="flex list-disc flex-col gap-2 pl-5 leading-relaxed"
-            aria-live="polite"
-          >
-            {state.tldr.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-          {state.sections.length > 0 && (
-            <>
-              <h3 className="mt-2 text-sm font-semibold tracking-wide uppercase">
-                {t("panel.sectionsHeading")}
-              </h3>
-              <ol className="flex flex-col gap-5" aria-live="polite">
-                {state.sections.map((section, index) => (
-                  <li
-                    key={index}
-                    className="flex flex-col gap-1.5 border-l-2 border-primary/40 pl-3"
-                  >
-                    <h4 className="leading-snug font-semibold">
-                      {section.title}
-                    </h4>
-                    <p className="leading-relaxed">{section.summary}</p>
-                    {section.keyPoints.length > 0 && (
-                      <ul
-                        aria-label={t("panel.keyPoints")}
-                        className="flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed"
-                      >
-                        {section.keyPoints.map((point, pointIndex) => (
-                          <li key={pointIndex}>{point}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-          {state.status === "streaming" && <Skeleton />}
-          {state.status === "done" && (
-            <button type="button" onClick={onGenerate} className={buttonClass}>
-              {t("panel.tryAgain")}
-            </button>
-          )}
-        </article>
-      )}
-
-      {state.status === "error" && (
-        <div className="flex flex-col gap-3">
-          <p role="alert" className="text-sm">
-            {errorMessage(t, state.code, state.retryAfterMs, provider)}
-          </p>
-          {state.code === "no_key" || state.code === "no_model" ? (
-            <button
-              type="button"
-              onClick={() => void openSettings()}
-              className={buttonClass}
-            >
-              {t("panel.openSettings")}
-            </button>
-          ) : (
-            <button type="button" onClick={onGenerate} className={buttonClass}>
-              {t("panel.tryAgain")}
-            </button>
-          )}
-        </div>
+      {ai.status === "streaming" && <Skeleton />}
+      {ai.status === "done" && (
+        <button type="button" onClick={onGenerate} className={linkButtonClass}>
+          {t("panel.refresh")}
+        </button>
       )}
     </section>
+  );
+}
+
+export function ReadingView({
+  state,
+  provider,
+  preferences,
+  onGenerate,
+}: {
+  state: ReadingViewState;
+  provider: ProviderDescriptor;
+  preferences: ReadingPreferences;
+  onGenerate: () => void;
+}) {
+  const t = useT();
+  const fullTextId = useId();
+
+  if (state.status === "idle") {
+    return (
+      <button type="button" onClick={onGenerate} className={buttonClass}>
+        {t("panel.makeReadable")}
+      </button>
+    );
+  }
+
+  if (state.status === "loading") {
+    return (
+      <div className="flex flex-col gap-4" aria-busy="true">
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("panel.loading")}
+        </p>
+        <Skeleton />
+      </div>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="flex flex-col gap-3">
+        <p role="alert" className="text-sm">
+          {errorMessage(t, state.code, state.retryAfterMs, provider)}
+        </p>
+        <button type="button" onClick={onGenerate} className={buttonClass}>
+          {t("panel.tryAgain")}
+        </button>
+      </div>
+    );
+  }
+
+  const { article, ai } = state;
+  return (
+    <article className="flex flex-col gap-5">
+      <header className="sticky top-0 z-10 flex flex-col gap-1 bg-background pt-1 pb-2">
+        <h2 className="text-base leading-snug font-semibold">
+          {article.title}
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          {t("panel.readingTime", {
+            minutes: estimateReadingMinutes(article.wordCount),
+          })}
+        </p>
+        <ReadingProgress />
+      </header>
+
+      <AiSummary
+        ai={ai}
+        article={article}
+        provider={provider}
+        onGenerate={onGenerate}
+      />
+
+      <section aria-labelledby={fullTextId} className="flex flex-col gap-2">
+        <h3
+          id={fullTextId}
+          className="text-sm font-semibold tracking-wide uppercase"
+        >
+          {t("panel.fullText")}
+        </h3>
+        <ReaderText
+          text={article.text}
+          lang={article.lang}
+          preferences={preferences}
+        />
+      </section>
+    </article>
   );
 }

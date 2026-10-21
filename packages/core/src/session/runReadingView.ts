@@ -30,7 +30,11 @@ export interface ReadingViewRequest {
   locale: Locale;
 }
 
-/** Extracts the page in `tabId`, then streams a reading view to `emit`. Never throws. */
+/**
+ * Extracts the page in `tabId` and sends its full text (the local reading view, no
+ * network involved), then streams an AI summary when a key and model are available.
+ * Never throws.
+ */
 export async function runReadingView(
   { tabId, locale }: ReadingViewRequest,
   deps: ReadingViewSessionDeps,
@@ -41,16 +45,6 @@ export async function runReadingView(
   };
 
   try {
-    const apiKey = await deps.getApiKey();
-    if (!apiKey) {
-      emit({ type: "error", code: "no_key" });
-      return;
-    }
-    if (deps.modelRequired && deps.model === undefined) {
-      emit({ type: "error", code: "no_model" });
-      return;
-    }
-
     let rawResult: unknown;
     try {
       rawResult = await deps.extract(tabId);
@@ -78,7 +72,20 @@ export async function runReadingView(
       title: article.title,
       wordCount: article.wordCount,
       truncated,
+      text: article.text,
+      ...(article.lang === undefined ? {} : { lang: article.lang }),
     });
+
+    // The local reading view is already shown; the AI summary is an addition.
+    const apiKey = await deps.getApiKey();
+    if (!apiKey) {
+      emit({ type: "error", code: "no_key" });
+      return;
+    }
+    if (deps.modelRequired && deps.model === undefined) {
+      emit({ type: "error", code: "no_model" });
+      return;
+    }
 
     const chunks = deps.provider.generateReadingView(
       { title: article.title, text, lang: article.lang, outputLocale: locale },

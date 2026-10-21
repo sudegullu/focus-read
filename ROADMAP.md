@@ -100,7 +100,7 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 - [x] [ui] `useT()` hook; language switch in settings applies live to side panel + options (via storage change event)
 - [x] [ext] `_locales/` (EN/TR) for manifest name, description and shortcut labels
 - [x] Model choice per provider (NVIDIA retires models without notice: `meta/llama-3.3-70b-instruct` hit end of life 2026-08-26). Curated list + "custom model id"; `model_unavailable` error links to it
-- [ ] Reading preferences stored → moved to Phase 3, with the code that uses them
+- [x] Reading preferences stored (done in Phase 3)
 - [x] Per-site allow-list: panel toggle requests one site's permission; auto-generates while the panel is open; managed in settings (removing also revokes)
 - [x] Shortcuts: Alt+Shift+R opens the panel, Alt+Shift+M opens it and makes the page readable; settings shows keys and links to Chrome's shortcut page
 
@@ -112,13 +112,13 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 
 All pure functions in `core/transforms`, rendered by the side panel. Zero network.
 
-- [ ] Typography: font, size, line height, letter spacing, max line width
-- [ ] Focus emphasis (bold word beginnings) — never called "Bionic Reading"
-- [ ] Paragraph chunking
-- [ ] Reading time + progress bar
+- [x] Typography: font (system stacks, no web fonts), size, line height, letter spacing, max line width; settings with live preview
+- [x] Focus emphasis (bold word beginnings) — never called "Bionic Reading"; off by default
+- [x] Paragraph chunking at sentence boundaries (`Intl.Segmenter`, locale-aware)
+- [x] Reading time + progress bar
 - [ ] Reading ruler and focus mode (content script overlay in Shadow DOM)
 - [ ] `prefers-reduced-motion` / `prefers-color-scheme` respected
-- [ ] Local view works with **no API key configured** (first-run value without AI)
+- [x] Local view works with **no API key configured**: extraction runs first, the AI summary is an addition
 
 **Exit:** reading view is useful without any provider; transforms have unit tests.
 

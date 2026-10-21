@@ -18,6 +18,15 @@ describe("parseSettings", () => {
       models: {},
       locale: "auto",
       allowedSites: [],
+      reading: {
+        font: "sans",
+        fontSizePx: 18,
+        lineHeight: 1.7,
+        letterSpacingEm: 0,
+        maxLineWidthCh: 65,
+        focusEmphasis: false,
+        chunking: true,
+      },
     });
   });
 
@@ -31,6 +40,31 @@ describe("parseSettings", () => {
     expect(
       parseSettings({ models: { nvidia: "  some/model " } }).models,
     ).toEqual({ nvidia: "some/model" });
+  });
+});
+
+describe("reading preferences", () => {
+  it("resets only out-of-range or wrong-type fields", () => {
+    const { reading } = parseSettings({
+      reading: {
+        fontSizePx: 99,
+        lineHeight: 2,
+        font: "comic",
+        focusEmphasis: true,
+      },
+    });
+    expect(reading).toMatchObject({
+      fontSizePx: 18,
+      lineHeight: 2,
+      font: "sans",
+      focusEmphasis: true,
+    });
+  });
+
+  it("falls back to defaults when the whole object is corrupt", () => {
+    expect(parseSettings({ reading: "big" }).reading).toEqual(
+      DEFAULT_SETTINGS.reading,
+    );
   });
 });
 

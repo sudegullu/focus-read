@@ -10,7 +10,7 @@ import { useActiveSite } from "@/hooks/useActiveSite";
 import { useHasApiKey } from "@/hooks/useHasApiKey";
 import { useSettings } from "@/hooks/useSettings";
 import { openSettings } from "@/lib/browserApi";
-import { buttonClass, linkButtonClass } from "@/lib/styles";
+import { helpClass, linkButtonClass } from "@/lib/styles";
 import { ReadingView } from "./ReadingView";
 import { SiteToggle } from "./SiteToggle";
 import { useAutoGenerate } from "./useAutoGenerate";
@@ -31,42 +31,30 @@ function Panel({
   const siteAllowed =
     site !== undefined && settings.allowedSites.includes(site);
 
-  if (hasKey === undefined) return null;
-
   return (
     <div className="flex flex-col gap-6">
-      {hasKey ? (
-        <ReadingView
-          state={state}
-          provider={provider}
-          onGenerate={() => void generate()}
-        />
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p>{t("panel.noKey", { provider: provider.label })}</p>
-          <button
-            type="button"
-            onClick={() => void openSettings()}
-            className={buttonClass}
-          >
-            {t("panel.openSettings")}
-          </button>
-        </div>
+      {/* The reading view works without a key; only the AI summary needs one. */}
+      <ReadingView
+        state={state}
+        provider={provider}
+        preferences={settings.reading}
+        onGenerate={() => void generate()}
+      />
+      {state.status === "idle" && hasKey === false && (
+        <p className={helpClass}>
+          {t("panel.aiNeedsKey", { provider: provider.label })}
+        </p>
       )}
-      {hasKey &&
-        site !== undefined &&
-        (state.status === "done" || siteAllowed) && (
-          <SiteToggle origin={site} allowed={siteAllowed} />
-        )}
-      {hasKey && (
-        <button
-          type="button"
-          onClick={() => void openSettings()}
-          className={linkButtonClass}
-        >
-          {t("panel.settings")}
-        </button>
+      {site !== undefined && (state.status === "ready" || siteAllowed) && (
+        <SiteToggle origin={site} allowed={siteAllowed} />
       )}
+      <button
+        type="button"
+        onClick={() => void openSettings()}
+        className={linkButtonClass}
+      >
+        {t("panel.settings")}
+      </button>
     </div>
   );
 }

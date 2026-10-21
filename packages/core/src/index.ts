@@ -49,6 +49,9 @@ export {
   LOCALE_SETTINGS,
   type LocaleSetting,
   modelFor,
+  READING_FONTS,
+  type ReadingFont,
+  type ReadingPreferences,
   modelIdSchema,
   parseSettings,
   resolveLocale,
@@ -64,6 +67,13 @@ export {
   type ReadingViewSessionDeps,
 } from "./session/runReadingView";
 export { estimateReadingMinutes } from "./transforms/readingTime";
+export { type ReadingBlock, textToBlocks } from "./transforms/blocks";
+export { chunkParagraph } from "./transforms/chunking";
+export {
+  type EmphasisSegment,
+  focusEmphasis,
+} from "./transforms/focusEmphasis";
+export { readingProgress } from "./transforms/progress";
 
 export {
   DEFAULT_LOCALE,

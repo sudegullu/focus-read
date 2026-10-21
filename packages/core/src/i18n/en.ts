@@ -1,5 +1,4 @@
 export const en = {
-  "panel.noKey": "Add your {provider} API key in settings to get started.",
   "panel.openSettings": "Open settings",
   "panel.settings": "Settings",
   "panel.alwaysSite": "Always make {site} readable",
@@ -7,6 +6,11 @@ export const en = {
     "While this panel is open, pages on this site are summarized as soon as you open them. Chrome will ask for access to this site only.",
   "panel.alwaysSiteDenied":
     "Chrome didn't grant access to {site}, so it wasn't added.",
+  "panel.aiNeedsKey":
+    "Add your {provider} API key in settings to also get an AI summary. The reading view below works without one.",
+  "panel.fullText": "Full text",
+  "panel.refresh": "Summarize again",
+  "panel.progressLabel": "Reading progress",
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",
@@ -56,6 +60,21 @@ export const en = {
     "On Gemini's free tier, Google may use what you send to improve its products. Use a paid key if the pages you read are private.",
   "settings.noticeOpenRouter":
     "OpenRouter passes your text to the company that hosts the model you pick. Hosts of free models may store or use it.",
+  "settings.reading": "Reading",
+  "settings.font": "Font",
+  "settings.fontSans": "Sans-serif",
+  "settings.fontSerif": "Serif",
+  "settings.fontMono": "Monospace",
+  "settings.fontSize": "Text size",
+  "settings.lineHeight": "Line spacing",
+  "settings.letterSpacing": "Letter spacing",
+  "settings.lineWidth": "Line width",
+  "settings.chunking": "Split long paragraphs into short chunks",
+  "settings.focusEmphasis": "Focus emphasis: bold the start of each word",
+  "settings.readingReset": "Reset reading settings",
+  "settings.preview": "Preview",
+  "settings.previewText":
+    "## Short chunks are easier to start\n\nA long wall of text can feel like a mountain. When the same words come in small pieces, it is easier to begin, easier to keep your place, and easier to come back after a distraction. Each chunk holds just one or two ideas. You can change the font, size and spacing until reading feels calm.\n\n- One idea at a time\n\n- Clear headings\n\n- Room to breathe",
   "settings.sites": "Always readable sites",
   "settings.sitesHelp":
     "While the FocusRead panel is open, pages on these sites are summarized as soon as you open them.",

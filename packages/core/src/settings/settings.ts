@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { READING_LIMITS } from "../constants";
 import { DEFAULT_PROVIDER_ID, PROVIDERS } from "../ai/providers/catalog";
 import { PROVIDER_IDS, type ProviderId } from "../ai/types";
 import { detectLocale, type Locale, LOCALES } from "../i18n";
@@ -13,6 +14,32 @@ export type LocaleSetting = (typeof LOCALE_SETTINGS)[number];
 const MAX_MODEL_ID_CHARS = 200;
 
 export const modelIdSchema = z.string().trim().min(1).max(MAX_MODEL_ID_CHARS);
+
+export const READING_FONTS = ["sans", "serif", "mono"] as const;
+export type ReadingFont = (typeof READING_FONTS)[number];
+
+function rangedNumber(limits: { min: number; max: number; default: number }) {
+  return z
+    .number()
+    .min(limits.min)
+    .max(limits.max)
+    .default(limits.default)
+    .catch(limits.default);
+}
+
+const readingSchema = z.object({
+  font: z.enum(READING_FONTS).default("sans").catch("sans"),
+  fontSizePx: rangedNumber(READING_LIMITS.fontSizePx),
+  lineHeight: rangedNumber(READING_LIMITS.lineHeight),
+  letterSpacingEm: rangedNumber(READING_LIMITS.letterSpacingEm),
+  maxLineWidthCh: rangedNumber(READING_LIMITS.maxLineWidthCh),
+  /** Bold word beginnings (off by default: helps some readers, distracts others). */
+  focusEmphasis: z.boolean().default(false).catch(false),
+  /** Split long paragraphs into short chunks. */
+  chunking: z.boolean().default(true).catch(true),
+});
+
+export type ReadingPreferences = z.infer<typeof readingSchema>;
 
 // Every field falls back to its default on its own, so one corrupt value never
 // resets the rest and parsing never throws.
@@ -36,6 +63,8 @@ const settingsSchema = z.object({
     ])
     .default([])
     .catch([]),
+  // prefault parses `{}` through the schema, so every reading field gets its default.
+  reading: readingSchema.prefault({}).catch(() => readingSchema.parse({})),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
