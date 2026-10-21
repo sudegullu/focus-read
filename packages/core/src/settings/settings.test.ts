@@ -44,6 +44,7 @@ describe("parseSettings", () => {
       locale: "auto",
       allowedSites: [],
       saveSummaries: true,
+      collapseFullText: true,
       inputLength: "medium",
       modelContextTokens: {},
       reading: {

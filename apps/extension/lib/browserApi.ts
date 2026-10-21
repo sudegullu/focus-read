@@ -69,6 +69,15 @@ export function watchActiveTab(onChange: (tab: ActiveTab) => void): () => void {
   };
 }
 
+/**
+ * True when `tabId` shows one of FocusRead's own pages (such as the reader page). Chrome
+ * refuses scripts there, so extraction would fail with a misleading error.
+ */
+export async function isOwnExtensionTab(tabId: number): Promise<boolean> {
+  const contexts = await browser.runtime.getContexts({ contextTypes: ["TAB"] });
+  return contexts.some((context) => context.tabId === tabId);
+}
+
 /** Runs the extraction content script in `tabId` and returns its (unvalidated) result. */
 export async function runExtraction(tabId: number): Promise<unknown> {
   const [injection] = await browser.scripting.executeScript({

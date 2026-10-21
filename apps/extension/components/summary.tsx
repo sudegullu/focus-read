@@ -1,33 +1,29 @@
 import {
   type AppErrorCode,
-  estimateReadingMinutes,
   type KeyTermChunk,
   type ProviderDescriptor,
   type ReadingLevel,
-  type ReadingPreferences,
 } from "@focusread/core";
 import { type Translate, useLocale, useT } from "@focusread/ui";
-import { type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { AiPart } from "@/entrypoints/sidepanel/useReadingView";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { openSettings } from "@/lib/browserApi";
 import { requestSetActionItemChecked } from "@/lib/runtimeMessages";
-import {
-  buttonClass,
-  linkButtonClass,
-  secondaryButtonClass,
-} from "@/lib/styles";
-import { ReaderText } from "@/components/ReaderText";
-import {
-  type AiPart,
-  type GenerateOptions,
-  nextPartStart,
-  type ReadingViewState,
-} from "./useReadingView";
+import { secondaryButtonClass } from "@/lib/styles";
+
+// Summary building blocks shared by the side panel and the separate reader page.
 
 const MS_PER_SECOND = 1_000;
-const PERCENT = 100;
+export const PERCENT = 100;
 
-function errorMessage(
+export const headingClass = "text-sm font-semibold tracking-wide uppercase";
+
+export function percentOf(chars: number, total: number): number {
+  return total === 0 ? PERCENT : Math.round((chars / total) * PERCENT);
+}
+
+export function errorMessage(
   t: Translate,
   code: AppErrorCode,
   retryAfterMs: number | undefined,
@@ -41,7 +37,7 @@ function errorMessage(
   return t(`error.${code}`, { provider: provider.label });
 }
 
-function Skeleton() {
+export function Skeleton() {
   return (
     <div className="flex flex-col gap-2" aria-hidden="true">
       {[100, 92, 80].map((width) => (
@@ -56,7 +52,7 @@ function Skeleton() {
 }
 
 /** Own component so that only this bar re-renders while scrolling. */
-function ReadingProgress() {
+export function ReadingProgress() {
   const t = useT();
   const percent = Math.round(useScrollProgress() * PERCENT);
   return (
@@ -73,7 +69,7 @@ function ReadingProgress() {
   );
 }
 
-function SettingsButton() {
+export function SettingsButton() {
   const t = useT();
   return (
     <button
@@ -86,9 +82,7 @@ function SettingsButton() {
   );
 }
 
-const headingClass = "text-sm font-semibold tracking-wide uppercase";
-
-/** Tasks found in the article. Ticks are kept only while this summary is open. */
+/** Tasks found in the article; ticks are stored with the saved summary. */
 function ActionItems({
   items,
   initiallyChecked,
@@ -100,6 +94,8 @@ function ActionItems({
   cacheKey: string | undefined;
 }) {
   const t = useT();
+  // Unique per list: several summary parts can be on screen at once.
+  const idPrefix = useId();
   const [done, setDone] = useState<ReadonlySet<number>>(
     () => new Set(initiallyChecked),
   );
@@ -123,7 +119,7 @@ function ActionItems({
       </h3>
       <ul className="flex flex-col gap-2" aria-live="polite">
         {items.map((item, index) => {
-          const id = `action-${String(index)}`;
+          const id = `${idPrefix}-${String(index)}`;
           return (
             <li key={index} className="flex items-start gap-2">
               <input
@@ -168,24 +164,15 @@ function KeyTerms({ terms }: { terms: KeyTermChunk[] }) {
   );
 }
 
-type OnGenerate = (
-  readingLevel?: ReadingLevel,
-  options?: GenerateOptions,
-) => void;
-
-function percentOf(chars: number, total: number): number {
-  return total === 0 ? PERCENT : Math.round((chars / total) * PERCENT);
-}
-
 /** One summarized part. With several parts, each says which share of the text it covers. */
-function PartSummary({
+export function PartSummary({
   part,
   index,
   partCount,
   articleLength,
   readingLevel,
   provider,
-  onGenerate,
+  onRetry,
 }: {
   part: AiPart;
   index: number;
@@ -193,7 +180,8 @@ function PartSummary({
   articleLength: number;
   readingLevel: ReadingLevel;
   provider: ProviderDescriptor;
-  onGenerate: OnGenerate;
+  /** Omitted where the summary cannot be regenerated (the reader page). */
+  onRetry?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -230,18 +218,15 @@ function PartSummary({
           {ai.code === "no_model" ? (
             <SettingsButton />
           ) : (
-            <button
-              type="button"
-              onClick={() =>
-                onGenerate(
-                  readingLevel,
-                  part.start > 0 ? { startChar: part.start } : {},
-                )
-              }
-              className={`${secondaryButtonClass} self-start`}
-            >
-              {t("panel.tryAgain")}
-            </button>
+            onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className={`${secondaryButtonClass} self-start`}
+              >
+                {t("panel.tryAgain")}
+              </button>
+            )
           )}
         </div>
       </div>
@@ -318,167 +303,5 @@ function PartSummary({
       {ai.keyTerms.length > 0 && <KeyTerms terms={ai.keyTerms} />}
       {ai.status === "streaming" && <Skeleton />}
     </section>
-  );
-}
-
-/**
- * Under the last finished part: continue with the rest of a long article, switch between
- * the normal and simple version, or summarize again.
- */
-function SummaryControls({
-  state,
-  onGenerate,
-}: {
-  state: Extract<ReadingViewState, { status: "ready" }>;
-  onGenerate: OnGenerate;
-}) {
-  const t = useT();
-  const last = state.parts.at(-1);
-  if (last?.ai.status !== "done") return null;
-  const next = nextPartStart(state);
-  const { readingLevel } = state;
-
-  return (
-    <div className="flex flex-col gap-3 border-t pt-3">
-      {next !== undefined && (
-        <>
-          <p className="text-sm">
-            {t("panel.truncated", {
-              percent: percentOf(next, state.article.text.length),
-            })}
-          </p>
-          <button
-            type="button"
-            onClick={() => onGenerate(readingLevel, { startChar: next })}
-            className={`${buttonClass} self-start`}
-          >
-            {t("panel.continue")}
-          </button>
-        </>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() =>
-            onGenerate(readingLevel === "standard" ? "simple" : "standard")
-          }
-          className={secondaryButtonClass}
-        >
-          {t(readingLevel === "standard" ? "panel.simpler" : "panel.standard")}
-        </button>
-        <button
-          type="button"
-          onClick={() => onGenerate(readingLevel, { bypassCache: true })}
-          className={linkButtonClass}
-        >
-          {t("panel.refresh")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function ReadingView({
-  state,
-  provider,
-  preferences,
-  tools,
-  onGenerate,
-}: {
-  state: ReadingViewState;
-  provider: ProviderDescriptor;
-  preferences: ReadingPreferences;
-  /** Page tools shown under the header, so they are reachable without scrolling. */
-  tools?: ReactNode;
-  onGenerate: OnGenerate;
-}) {
-  const t = useT();
-  const fullTextId = useId();
-
-  if (state.status === "idle") {
-    return (
-      <button
-        type="button"
-        onClick={() => onGenerate()}
-        className={buttonClass}
-      >
-        {t("panel.makeReadable")}
-      </button>
-    );
-  }
-
-  if (state.status === "loading") {
-    return (
-      <div className="flex flex-col gap-4" aria-busy="true">
-        <p className="text-sm text-muted-foreground" role="status">
-          {t("panel.loading")}
-        </p>
-        <Skeleton />
-      </div>
-    );
-  }
-
-  if (state.status === "error") {
-    return (
-      <div className="flex flex-col gap-3">
-        <p role="alert" className="text-sm">
-          {errorMessage(t, state.code, state.retryAfterMs, provider)}
-        </p>
-        <button
-          type="button"
-          onClick={() => onGenerate()}
-          className={buttonClass}
-        >
-          {t("panel.tryAgain")}
-        </button>
-      </div>
-    );
-  }
-
-  const { article, parts } = state;
-  return (
-    <article className="flex flex-col gap-5">
-      <header className="sticky top-0 z-10 flex flex-col gap-1 bg-background pt-1 pb-2">
-        <h2 className="text-base leading-snug font-semibold">
-          {article.title}
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          {t("panel.readingTime", {
-            minutes: estimateReadingMinutes(article.wordCount),
-          })}
-        </p>
-        <ReadingProgress />
-      </header>
-
-      {tools}
-
-      {parts.map((part, index) => (
-        <PartSummary
-          key={part.start}
-          part={part}
-          index={index}
-          partCount={parts.length}
-          articleLength={article.text.length}
-          readingLevel={state.readingLevel}
-          provider={provider}
-          onGenerate={onGenerate}
-        />
-      ))}
-      <SummaryControls state={state} onGenerate={onGenerate} />
-
-      <section aria-labelledby={fullTextId} className="flex flex-col gap-2">
-        <h3
-          id={fullTextId}
-          className="text-sm font-semibold tracking-wide uppercase"
-        >
-          {t("panel.fullText")}
-        </h3>
-        <ReaderText
-          text={article.text}
-          lang={article.lang}
-          preferences={preferences}
-        />
-      </section>
-    </article>
   );
 }

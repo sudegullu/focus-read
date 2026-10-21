@@ -66,6 +66,8 @@ const settingsSchema = z.object({
     .catch([]),
   /** Keep finished summaries on this device so revisiting a page needs no AI call. */
   saveSummaries: z.boolean().default(true).catch(true),
+  /** Keep the original article text collapsed under the summary. */
+  collapseFullText: z.boolean().default(true).catch(true),
   /** "Long articles": how much article text to send, capped by the model's context. */
   inputLength: z.enum(INPUT_LENGTHS).default("medium").catch("medium"),
   /** Context windows (tokens) learned from live model lists, keyed "provider/model". */

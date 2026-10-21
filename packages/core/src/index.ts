@@ -23,7 +23,9 @@ export {
   type KeyTermChunk,
   type ReadingViewChunk,
   type SectionChunk,
+  keyTermChunkSchema,
   readingViewChunkSchema,
+  sectionChunkSchema,
 } from "./ai/schemas/readingViewChunk";
 export { PROMPT_VERSION } from "./ai/prompts/v4";
 export { type OutputPlan, outputPlan } from "./ai/outputPlan";
@@ -36,6 +38,8 @@ export { NVIDIA_DEFAULT_MODEL } from "./ai/providers/catalog";
 
 export {
   APP_ERROR_CODES,
+  articleSchema,
+  appErrorCodeSchema,
   type AppErrorCode,
   type BackgroundToPanelMessage,
   backgroundToPanelSchema,

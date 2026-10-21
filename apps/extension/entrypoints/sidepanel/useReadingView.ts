@@ -1,5 +1,6 @@
 import {
   type AppErrorCode,
+  type articleSchema,
   type BackgroundToPanelMessage,
   backgroundToPanelSchema,
   type KeyTermChunk,
@@ -11,6 +12,7 @@ import {
 import { useLocale } from "@focusread/ui";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { browser, type Browser } from "wxt/browser";
+import type { z } from "zod";
 import { getActiveTabId } from "@/lib/browserApi";
 
 export interface Article {
@@ -30,15 +32,15 @@ export interface AiSummary {
 /** Where the summary came from, and what is needed to store ticks with it. */
 export interface SavedInfo {
   /** Set when the summary was loaded from this device's saved summaries. */
-  savedAt?: number;
+  savedAt?: number | undefined;
   /** Set once the summary is saved; ticks are stored under this key. */
-  cacheKey?: string;
+  cacheKey?: string | undefined;
   checkedActionItems: number[];
 }
 
 export type AiState =
   | ({ status: "streaming" | "done" } & AiSummary & SavedInfo)
-  | { status: "error"; code: AppErrorCode; retryAfterMs?: number };
+  | { status: "error"; code: AppErrorCode; retryAfterMs?: number | undefined };
 
 /**
  * One summarized part of the article: characters [start, end) of its text. Long articles
@@ -68,7 +70,7 @@ const STREAMING: AiState = {
 export type ReadingViewState =
   | { status: "idle" }
   | { status: "loading"; readingLevel: ReadingLevel }
-  | { status: "error"; code: AppErrorCode; retryAfterMs?: number }
+  | { status: "error"; code: AppErrorCode; retryAfterMs?: number | undefined }
   | {
       status: "ready";
       readingLevel: ReadingLevel;
@@ -84,7 +86,7 @@ type Action =
 function errorState(
   code: AppErrorCode,
   retryAfterMs: number | undefined,
-): { status: "error"; code: AppErrorCode; retryAfterMs?: number } {
+): { status: "error"; code: AppErrorCode; retryAfterMs?: number | undefined } {
   return retryAfterMs === undefined
     ? { status: "error", code }
     : { status: "error", code, retryAfterMs };
@@ -250,15 +252,37 @@ function appendChunk(
 export interface GenerateOptions {
   /** "Summarize again": skip any saved summary. */
   bypassCache?: boolean;
+  /**
+   * Follow-ups (continue, simpler, summarize again, retry) reuse the article already on
+   * screen instead of re-reading the active tab, which may now be another page.
+   */
+  reuseArticle?: boolean;
   /** "Continue summarizing": start at this character of the article text. */
   startChar?: number;
 }
 
+/**
+ * Where the article comes from: the active browser tab (side panel), or text the page
+ * already holds (the reader page, which must never extract itself).
+ */
+export type ReadingSource =
+  { kind: "tab" } | { kind: "text"; article: z.infer<typeof articleSchema> };
+
 /** Drives reading view generations over a port to the background service worker. */
-export function useReadingView() {
+export function useReadingView({
+  source = { kind: "tab" },
+  initialState = { status: "idle" },
+}: { source?: ReadingSource; initialState?: ReadingViewState } = {}) {
   const locale = useLocale();
-  const [state, dispatch] = useReducer(reducer, { status: "idle" });
+  const [state, dispatch] = useReducer(reducer, initialState);
   const portRef = useRef<Browser.runtime.Port | undefined>(undefined);
+  // A ref keeps `generate` stable while callers pass a fresh source object each render.
+  const sourceRef = useRef(source);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    sourceRef.current = source;
+    stateRef.current = state;
+  });
 
   const closePort = useCallback(() => {
     portRef.current?.disconnect();
@@ -270,18 +294,48 @@ export function useReadingView() {
   const generate = useCallback(
     async (
       readingLevel: ReadingLevel = "standard",
-      { bypassCache = false, startChar = 0 }: GenerateOptions = {},
+      {
+        bypassCache = false,
+        startChar = 0,
+        reuseArticle = false,
+      }: GenerateOptions = {},
     ) => {
+      const shown = stateRef.current;
       closePort();
       dispatch({ type: "start", readingLevel, startChar });
 
-      const tabId = await getActiveTabId();
-      if (tabId === undefined) {
-        dispatch({
-          type: "message",
-          message: { type: "error", code: "page_unsupported" },
-        });
-        return;
+      const generation = { locale, readingLevel, bypassCache, startChar };
+      const current: ReadingSource =
+        reuseArticle && shown.status === "ready"
+          ? {
+              kind: "text",
+              article: {
+                title: shown.article.title,
+                text: shown.article.text,
+                wordCount: shown.article.wordCount,
+                ...(shown.article.lang === undefined
+                  ? {}
+                  : { lang: shown.article.lang }),
+              },
+            }
+          : sourceRef.current;
+      let request: PanelToBackgroundMessage;
+      if (current.kind === "text") {
+        request = {
+          type: "generateFromText",
+          article: current.article,
+          ...generation,
+        };
+      } else {
+        const tabId = await getActiveTabId();
+        if (tabId === undefined) {
+          dispatch({
+            type: "message",
+            message: { type: "error", code: "page_unsupported" },
+          });
+          return;
+        }
+        request = { type: "generate", tabId, ...generation };
       }
 
       const port = browser.runtime.connect({ name: READING_VIEW_PORT });
@@ -300,14 +354,6 @@ export function useReadingView() {
         dispatch({ type: "disconnected" });
       });
 
-      const request: PanelToBackgroundMessage = {
-        type: "generate",
-        tabId,
-        locale,
-        readingLevel,
-        bypassCache,
-        startChar,
-      };
       port.postMessage(request);
     },
     [closePort, locale],

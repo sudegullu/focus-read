@@ -9,13 +9,41 @@ import { I18nProvider, useT } from "@focusread/ui";
 import { useActiveSite } from "@/hooks/useActiveSite";
 import { useHasApiKey } from "@/hooks/useHasApiKey";
 import { useSettings } from "@/hooks/useSettings";
-import { openSettings } from "@/lib/browserApi";
+import { getActiveTab, openSettings } from "@/lib/browserApi";
+import { openReaderPage } from "@/lib/readerSnapshot";
+import { updateSettings } from "@/lib/settingsStorage";
 import { helpClass, linkButtonClass } from "@/lib/styles";
 import { OverlayControls } from "./OverlayControls";
-import { ReadingView } from "./ReadingView";
+import { ReadingView } from "@/components/ReadingView";
 import { SiteToggle } from "./SiteToggle";
 import { useAutoGenerate } from "./useAutoGenerate";
-import { useReadingView } from "./useReadingView";
+import { type ReadingViewState, useReadingView } from "./useReadingView";
+
+/** Opens the current reading view, as it is now, in its own tab. */
+async function openInReaderPage(state: ReadingViewState): Promise<void> {
+  if (state.status !== "ready") return;
+  const sourceUrl = (await getActiveTab())?.url;
+  await openReaderPage({
+    createdAt: Date.now(),
+    ...(sourceUrl === undefined ? {} : { sourceUrl }),
+    readingLevel: state.readingLevel,
+    article: {
+      title: state.article.title,
+      wordCount: state.article.wordCount,
+      text: state.article.text,
+      ...(state.article.lang === undefined ? {} : { lang: state.article.lang }),
+    },
+    // The new tab has no live stream: a part still streaming keeps what arrived so far,
+    // and a part that has not received its text yet is left out.
+    parts: state.parts
+      .filter((part) => !part.awaitingText)
+      .map((part) =>
+        part.ai.status === "streaming"
+          ? { ...part, ai: { ...part.ai, status: "done" as const } }
+          : part,
+      ),
+  });
+}
 
 function Panel({
   provider,
@@ -40,6 +68,11 @@ function Panel({
         provider={provider}
         preferences={settings.reading}
         tools={<OverlayControls />}
+        collapseFullText={settings.collapseFullText}
+        onToggleFullText={(collapseFullText) =>
+          void updateSettings((current) => ({ ...current, collapseFullText }))
+        }
+        onOpenReader={() => void openInReaderPage(state)}
         onGenerate={(readingLevel, options) =>
           void generate(readingLevel, options)
         }

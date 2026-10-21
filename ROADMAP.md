@@ -135,6 +135,8 @@ All pure functions in `core/transforms`, rendered by the side panel. Zero networ
 - [x] Context-aware input size: per-model context windows (curated + learned from live model lists), "Long articles" setting (12k/30k/60k/120k chars) capped by the model; panel shows the share sent
 - [x] Summary size grows with the article (output plan: ~1 section per 350 words, 3–20; answer limit up to 16k tokens); prompt v4
 - [x] Very long articles: "Summarize the rest" continues from where the last part stopped; parts stack below, each saved separately
+- [x] Reader page: "Open in a separate page" shows the reading view in its own tab (snapshot in storage.session, last 10, source link)
+- [x] Original article text collapsible in panel and reader page (remembered in settings)
 - [ ] Test with 5+ ADHD users; collect feedback on length, tone, layout
 
 **Exit:** full reading view on 10 fixture articles; schema tests pass; user feedback recorded.

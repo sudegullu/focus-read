@@ -10,7 +10,9 @@ export interface Article {
 }
 
 export type ExtractionResult =
-  { status: "ok"; article: Article } | { status: "no_content" };
+  | { status: "ok"; article: Article }
+  | { status: "no_content" }
+  | { status: "extension_page" };
 
 const ELEMENT_NODE = 1;
 const DOCUMENT_NODE = 9;

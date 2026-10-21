@@ -257,6 +257,17 @@ describe("runReadingView", () => {
     ]);
   });
 
+  it("refuses extension pages such as FocusRead's own reader page", async () => {
+    const generate = vi.fn();
+    expect(
+      await run({
+        extract: () => Promise.resolve({ status: "extension_page" }),
+        provider: fakeProvider(generate),
+      }),
+    ).toEqual([{ type: "error", code: "extension_page" }]);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it("reports no_content", async () => {
     expect(
       await run({ extract: () => Promise.resolve({ status: "no_content" }) }),

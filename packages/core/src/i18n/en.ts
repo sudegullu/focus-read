@@ -23,6 +23,12 @@ export const en = {
   "panel.simpleBadge": "Simple version",
   "panel.savedSummary":
     'Saved summary from {date}. "Summarize again" asks the AI for a new one.',
+  "panel.openReader": "Open in a separate page",
+  "panel.showFullText": "Show",
+  "panel.hideFullText": "Hide",
+  "reader.source": "Original page",
+  "reader.expired":
+    "This reading page is no longer available (it is cleared when the browser closes). Open it again from the FocusRead panel.",
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",
@@ -127,6 +133,8 @@ export const en = {
 
   "error.no_key": "Add an API key to get started.",
   "error.no_model": "Choose a {provider} model in settings to get started.",
+  "error.extension_page":
+    "This is already a FocusRead page (or another extension's page). On a FocusRead reading page, use its own buttons to continue.",
   "error.no_content": "No article found on this page.",
   "error.page_unsupported":
     "FocusRead can't read this page. Browser pages and extension stores are off limits. On a normal page, click the FocusRead toolbar button, then try again.",

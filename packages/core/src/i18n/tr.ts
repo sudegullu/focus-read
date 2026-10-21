@@ -25,6 +25,12 @@ export const tr: Record<MessageKey, string> = {
   "panel.simpleBadge": "Basit anlatım",
   "panel.savedSummary":
     '{date} tarihli kayıtlı özet. Yenisi için "Yeniden özetle"yi kullan.',
+  "panel.openReader": "Ayrı sayfada aç",
+  "panel.showFullText": "Göster",
+  "panel.hideFullText": "Gizle",
+  "reader.source": "Orijinal sayfa",
+  "reader.expired":
+    "Bu okuma sayfası artık yok (tarayıcı kapanınca silinir). FocusRead panelinden yeniden aç.",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
@@ -132,6 +138,8 @@ export const tr: Record<MessageKey, string> = {
 
   "error.no_key": "Başlamak için bir API anahtarı ekle.",
   "error.no_model": "Başlamak için ayarlardan bir {provider} modeli seç.",
+  "error.extension_page":
+    "Bu zaten bir FocusRead sayfası (ya da başka bir eklentinin sayfası). FocusRead okuma sayfasında özetlemeye o sayfanın kendi düğmeleriyle devam et.",
   "error.no_content": "Bu sayfada makale bulunamadı.",
   "error.page_unsupported":
     "FocusRead bu sayfayı okuyamıyor. Tarayıcı sayfaları ve eklenti mağazaları desteklenmez. Normal bir sayfada FocusRead araç çubuğu düğmesine tıkla, sonra tekrar dene.",

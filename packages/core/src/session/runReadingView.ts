@@ -81,8 +81,8 @@ export async function runReadingView(
       emit({ type: "error", code: "page_unsupported" });
       return;
     }
-    if (result.data.status === "no_content") {
-      emit({ type: "error", code: "no_content" });
+    if (result.data.status !== "ok") {
+      emit({ type: "error", code: result.data.status });
       return;
     }
 

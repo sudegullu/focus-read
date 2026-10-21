@@ -12,6 +12,7 @@ export const APP_ERROR_CODES = [
   "no_key",
   "no_model",
   "no_content",
+  "extension_page",
   "page_unsupported",
   "connection_lost",
 ] as const;
@@ -19,15 +20,33 @@ export const APP_ERROR_CODES = [
 export const appErrorCodeSchema = z.enum(APP_ERROR_CODES);
 export type AppErrorCode = z.infer<typeof appErrorCodeSchema>;
 
+export const articleSchema = z.object({
+  title: z.string(),
+  text: z.string(),
+  wordCount: z.number().int().nonnegative(),
+  lang: z.string().optional(),
+});
+
+const generationFields = {
+  locale: z.enum(LOCALES),
+  readingLevel: z.enum(READING_LEVELS).default("standard"),
+  bypassCache: z.boolean().default(false),
+  /** "Continue summarizing": start at this character of the article text. */
+  startChar: z.number().int().nonnegative().default(0),
+};
+
 export const panelToBackgroundSchema = z.discriminatedUnion("type", [
+  /** Extract the article from a browser tab, then summarize it. */
   z.object({
     type: z.literal("generate"),
     tabId: z.number().int().nonnegative(),
-    locale: z.enum(LOCALES),
-    readingLevel: z.enum(READING_LEVELS).default("standard"),
-    bypassCache: z.boolean().default(false),
-    /** "Continue summarizing": start at this character of the article text. */
-    startChar: z.number().int().nonnegative().default(0),
+    ...generationFields,
+  }),
+  /** Summarize article text the page already has (the separate reader page). */
+  z.object({
+    type: z.literal("generateFromText"),
+    article: articleSchema,
+    ...generationFields,
   }),
 ]);
 export type PanelToBackgroundMessage = z.infer<typeof panelToBackgroundSchema>;
@@ -113,16 +132,10 @@ export const modelListResultSchema = z.discriminatedUnion("ok", [
 
 /** Result returned by the content script; validated in the background before use. */
 export const extractionResultSchema = z.discriminatedUnion("status", [
-  z.object({
-    status: z.literal("ok"),
-    article: z.object({
-      title: z.string(),
-      text: z.string(),
-      wordCount: z.number().int().nonnegative(),
-      lang: z.string().optional(),
-    }),
-  }),
+  z.object({ status: z.literal("ok"), article: articleSchema }),
   z.object({ status: z.literal("no_content") }),
+  /** An extension's own page, such as FocusRead's reader page: never summarized. */
+  z.object({ status: z.literal("extension_page") }),
 ]);
 
 export const summaryCacheStatsSchema = z.object({
