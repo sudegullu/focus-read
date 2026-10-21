@@ -54,7 +54,8 @@ apps/
   extension/        WXT project: entrypoints only, thin glue code
     entrypoints/
       background.ts       service worker: AI calls, messaging, storage access
-      content.ts          extraction + in-page overlays (Shadow DOM)
+      extract.ts          unlisted script injected on demand; returns extracted article
+      content.ts          in-page overlays (Shadow DOM)
       sidepanel/          React reading view
       options/            React settings page
   web/              Astro site
@@ -97,7 +98,7 @@ export interface AIProvider {
 - Always support `AbortSignal` (user closes the panel → cancel the request).
 - Anthropic browser calls need the `anthropic-dangerous-direct-browser-access: true` header.
 - NVIDIA NIM (`https://integrate.api.nvidia.com/v1`) is OpenAI-compatible: implement a shared OpenAI-compatible base and keep NVIDIA- and OpenAI-specific bits (base URL, default model, error quirks) in their own adapters. Free tier is rate-limited (~40 req/min), so `rate_limited` handling must be solid from day one.
-- Map provider errors to a shared error type: `invalid_key`, `rate_limited`, `quota_exceeded`, `input_too_long`, `network`, `unknown`.
+- Map provider errors to a shared error type: `invalid_key`, `rate_limited`, `quota_exceeded`, `input_too_long`, `model_unavailable`, `invalid_output`, `timeout`, `network`, `unknown`.
 - Truncate or chunk input to a configured max length before sending; tell the user when content was truncated.
 
 ### AI output schema (contract)

@@ -1,11 +1,53 @@
-/** Maximum characters of extracted page text sent to an AI provider. Longer input is truncated. */
-export const MAX_INPUT_CHARS = 48_000;
+/**
+ * Maximum characters of extracted page text sent to an AI provider. Longer input is truncated.
+ * Sized for free tiers: ~48k chars left NVIDIA's free queue silent for 90s+; 12k answers in ~20s.
+ */
+export const MAX_INPUT_CHARS = 12_000;
 
-/** Abort an AI request if no stream data arrives for this long. */
+/** When truncating, look for a paragraph/sentence boundary within this fraction of the limit. */
+export const TRUNCATE_BOUNDARY_WINDOW = 0.2;
+
+/** Pages whose extracted text is shorter than this are treated as "no readable content". */
+export const MIN_ARTICLE_CHARS = 500;
+
+/**
+ * Abort an AI request if the first stream data takes longer than this. Generous because
+ * free tiers queue requests and long articles take a while before the first token.
+ */
+export const AI_FIRST_RESPONSE_TIMEOUT_MS = 90_000;
+
+/** Once streaming has started, abort if no further data arrives for this long. */
 export const AI_IDLE_TIMEOUT_MS = 30_000;
+
+/**
+ * How often the background pings the side panel during a generation. Chrome stops an idle
+ * extension service worker after ~30s, and waiting on fetch does not count as activity.
+ */
+export const SERVICE_WORKER_KEEPALIVE_MS = 20_000;
 
 /** Timeout for API key validation requests. */
 export const KEY_VALIDATION_TIMEOUT_MS = 15_000;
+
+/**
+ * Upper bound on tokens the model may generate for one reading view. Includes hidden
+ * reasoning on reasoning models, which alone used ~1k tokens in testing.
+ */
+export const MAX_OUTPUT_TOKENS = 4_096;
+
+/** Sampling temperature for reading view generation; low for consistent, factual output. */
+export const GENERATION_TEMPERATURE = 0.2;
+
+/** How many times to retry when the model output contains no usable TL;DR. */
+export const MAX_INVALID_OUTPUT_RETRIES = 1;
+
+/** Maximum TL;DR bullets shown, even if the model returns more. */
+export const MAX_TLDR_ITEMS = 3;
+
+/** Maximum characters accepted for a single text field in model output. */
+export const MAX_CHUNK_TEXT_CHARS = 600;
+
+/** Maximum characters read from a provider error response body. */
+export const ERROR_BODY_MAX_CHARS = 2_000;
 
 /** Average adult silent reading speed used for reading-time estimates. */
 export const READING_WORDS_PER_MINUTE = 230;

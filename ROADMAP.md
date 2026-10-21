@@ -33,43 +33,46 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 
 ### 1a. Messaging + browser wrappers
 
-- [ ] [core] `messages.ts`: discriminated union + Zod schemas for all cross-context messages
-- [ ] [ext] Thin wrappers: `storage`, `tabs`, `runtime` (mockable)
-- [ ] [ext] Streaming over `chrome.runtime.Port` (side panel ↔ background). Port also keeps the MV3 service worker alive during long generations
-- [ ] Port disconnect → `AbortController.abort()` on in-flight request
+- [x] [core] `messages.ts`: discriminated union + Zod schemas for all cross-context messages
+- [x] [ext] Thin wrappers: `storage`, `tabs`, `runtime` (mockable)
+- [x] [ext] Streaming over `chrome.runtime.Port` (side panel ↔ background). Port also keeps the MV3 service worker alive during long generations
+- [x] Port disconnect → `AbortController.abort()` on in-flight request
 
 ### 1b. Extraction
 
-- [ ] [core] `extraction/`: wrapper over `@mozilla/readability` taking an injected `Document`; text cleanup; returns `{ title, text, wordCount, lang }`
-- [ ] [ext] `content.ts`: injected on demand via `scripting.executeScript` (activeTab), not on every page
-- [ ] [core] Truncation to `MAX_INPUT_CHARS` with `truncated: boolean` flag surfaced to UI
-- [ ] Tests with fixture HTML under **jsdom** (per-file environment, only extraction tests), including "no article found" case
+- [x] [core] `extraction/`: wrapper over `@mozilla/readability` taking an injected `Document`; text cleanup; returns `{ title, text, wordCount, lang }`
+- [x] [ext] `extract.ts` (WXT unlisted script, not a content script, so nothing is announced to the page): injected on demand via `scripting.executeScript` (activeTab)
+- [x] [core] Truncation to `MAX_INPUT_CHARS` with `truncated: boolean` flag surfaced to UI
+- [x] Tests with fixture HTML under **jsdom** (per-file environment, only extraction tests), including "no article found" case
 
 ### 1c. One provider
 
-- [ ] [core] `AIProvider` interface, `ProviderError` with shared codes (`invalid_key`, `rate_limited`, `quota_exceeded`, `input_too_long`, `network`, `unknown`)
-- [ ] [core] SSE parser as a standalone pure module (reused by every provider)
-- [ ] [core] `openai-compatible` base: request builder, stream delta parsing, error mapping
-- [ ] [core] **NVIDIA NIM** adapter on top of it (free key from build.nvidia.com, base `https://integrate.api.nvidia.com/v1`, default model in constants, abort support)
-- [ ] [core] `validateKey` via a minimal 1-token completion (do not rely on `/v1/models` — may not require auth)
-- [ ] [core] `rate_limited` mapping honours `Retry-After`; UI shows wait time (free tier ~40 req/min)
-- [ ] [ext] `optional_host_permissions: ["https://integrate.api.nvidia.com/*"]`, requested when user saves the key (avoids CORS issues, no `<all_urls>`)
-- [ ] [core] `prompts/v1.ts` — TL;DR only for now
-- [ ] Tests: mocked `fetch` for streaming parse, each error mapping, abort mid-stream
+- [x] [core] `AIProvider` interface, `AIProviderError` with shared codes (`invalid_key`, `rate_limited`, `quota_exceeded`, `input_too_long`, `invalid_output`, `network`, `unknown`)
+- [x] [core] SSE parser as a standalone pure module (reused by every provider)
+- [x] [core] `openai-compatible` base: request builder, stream delta parsing, error mapping
+- [x] [core] **NVIDIA NIM** adapter on top of it (free key from build.nvidia.com, base `https://integrate.api.nvidia.com/v1`, default model in constants, abort support)
+- [x] [core] `validateKey` via a minimal 1-token completion (do not rely on `/v1/models` — may not require auth)
+- [x] [core] `rate_limited` mapping honours `Retry-After`; UI shows wait time (free tier ~40 req/min)
+- [x] [ext] `optional_host_permissions: ["https://integrate.api.nvidia.com/*"]`, requested when user saves the key (avoids CORS issues, no `<all_urls>`)
+- [x] [core] `prompts/v1.ts` — TL;DR only, as JSON Lines (one bullet per line)
+- [x] [core] JSON Lines parser + `tldr` chunk schema; no TL;DR → one retry → `invalid_output` (pulled forward from Phase 4)
+- [x] [core] Idle timeout on streams (`AI_IDLE_TIMEOUT_MS`) → `network`
+- [x] Tests: mocked `fetch` for streaming parse, each error mapping, abort mid-stream
 
 ### 1d. Side panel
 
-- [ ] [ext] Action click opens side panel (`sidePanel.setPanelBehavior`)
-- [ ] [ext] "Make readable" button → extract → stream TL;DR into panel
-- [ ] States: idle, loading skeleton, streaming, done, error, "no readable content", truncated notice
-- [ ] Temporary key entry (dev-only input stored in `storage.local`), replaced in Phase 2
+- [x] [ext] Action click opens side panel via `action.onClicked` + `sidePanel.open()` (guarantees the activeTab grant)
+- [x] [ext] "Make readable" button → extract → stream TL;DR into panel
+- [x] States: idle, loading skeleton, streaming, done, error, "no readable content", truncated notice
+- [x] Temporary key entry in the side panel (`storage.local`, requests host permission on save), replaced in Phase 2
+- [x] [core] `i18n/` with EN + TR dictionaries, browser-language detection; [ui] `I18nProvider` + `useT()` (runtime switch still Phase 2)
 
 ### Spike risks to verify early (day 1)
 
-- NVIDIA endpoint reachable from service worker with optional host permission; streaming works; which free models give good JSON
-- `activeTab` grant when the action opens the side panel instead of a popup
-- Service worker lifetime across a 30–60 s stream
-- Readability quality on 10 real sites (news, blog, docs, Medium, Wikipedia)
+- [ ] NVIDIA endpoint reachable from service worker with optional host permission; streaming works; which free models give good JSON
+- [ ] `activeTab` grant when the action opens the side panel (mitigated by design: `action.onClicked` + `sidePanel.open()`; confirm manually)
+- [ ] Service worker lifetime across a 30–60 s stream
+- [ ] Readability quality on 10 real sites (news, blog, docs, Medium, Wikipedia)
 
 **Exit:** on a real article, clicking the action streams a TL;DR into the side panel; closing the panel cancels the request (verified in network tab); unit tests cover extraction, SSE parser, adapter error mapping.
 
@@ -85,6 +88,7 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 - [ ] [core] `i18n/`: typed `en`/`tr` dictionaries (`tr` typed against `en`), `t(locale, key, params)`, browser-language detection with `en` fallback
 - [ ] [ui] `useT()` hook; language switch in settings applies live to side panel + options (via storage change event)
 - [ ] [ext] `_locales/` (chrome.i18n) for manifest name/description only
+- [ ] Model choice per provider (NVIDIA retires models without notice: `meta/llama-3.3-70b-instruct` hit end of life 2026-08-26). Curated list + "custom model id"; `model_unavailable` error links to it
 - [ ] Reading preferences stored (used in Phase 3)
 - [ ] Per-site allow-list with runtime optional host permission request
 - [ ] Configurable shortcuts via `commands`

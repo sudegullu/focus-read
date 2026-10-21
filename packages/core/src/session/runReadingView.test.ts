@@ -1,0 +1,155 @@
+import { describe, expect, it, vi } from "vitest";
+import { MAX_INPUT_CHARS } from "../constants";
+import { AIProviderError } from "../ai/errors";
+import type { ReadingViewChunk } from "../ai/schemas/readingViewChunk";
+import type {
+  AIProvider,
+  GenerationOptions,
+  ReadingViewInput,
+} from "../ai/types";
+import type { BackgroundToPanelMessage } from "../messaging/messages";
+import { fromArray } from "../test/helpers";
+import { type ReadingViewSessionDeps, runReadingView } from "./runReadingView";
+
+const okExtraction = (text = "Article text.") => ({
+  status: "ok",
+  article: { title: "Title", text, wordCount: 2, lang: "en" },
+});
+
+function fakeProvider(
+  generate: (
+    input: ReadingViewInput,
+    options: GenerationOptions,
+  ) => AsyncIterable<ReadingViewChunk>,
+): AIProvider {
+  return {
+    id: "nvidia",
+    validateKey: () => Promise.resolve({ ok: true }),
+    generateReadingView: generate,
+  };
+}
+
+function run(
+  overrides: Partial<ReadingViewSessionDeps> = {},
+  signal = new AbortController().signal,
+) {
+  const messages: BackgroundToPanelMessage[] = [];
+  const deps: ReadingViewSessionDeps = {
+    extract: () => Promise.resolve(okExtraction()),
+    getApiKey: () => Promise.resolve("key"),
+    provider: fakeProvider(() => fromArray([{ type: "tldr", text: "Point" }])),
+    emit: (message) => messages.push(message),
+    ...overrides,
+  };
+  return runReadingView(7, deps, signal).then(() => messages);
+}
+
+describe("runReadingView", () => {
+  it("emits extracted, chunks and done in order", async () => {
+    expect(await run()).toEqual([
+      { type: "extracted", title: "Title", wordCount: 2, truncated: false },
+      { type: "chunk", chunk: { type: "tldr", text: "Point" } },
+      { type: "done" },
+    ]);
+  });
+
+  it("asks for a key before touching the page", async () => {
+    const extract = vi.fn();
+
+    expect(
+      await run({ getApiKey: () => Promise.resolve(undefined), extract }),
+    ).toEqual([{ type: "error", code: "no_key" }]);
+    expect(extract).not.toHaveBeenCalled();
+  });
+
+  it("reports page_unsupported when the page cannot be scripted", async () => {
+    expect(
+      await run({
+        extract: () => Promise.reject(new Error("Cannot access chrome://")),
+      }),
+    ).toEqual([{ type: "error", code: "page_unsupported" }]);
+  });
+
+  it("reports page_unsupported when the content script returns garbage", async () => {
+    expect(await run({ extract: () => Promise.resolve(undefined) })).toEqual([
+      { type: "error", code: "page_unsupported" },
+    ]);
+  });
+
+  it("reports no_content", async () => {
+    expect(
+      await run({ extract: () => Promise.resolve({ status: "no_content" }) }),
+    ).toEqual([{ type: "error", code: "no_content" }]);
+  });
+
+  it("truncates long input and tells the panel", async () => {
+    let sentLength = 0;
+    const provider = fakeProvider((input) => {
+      sentLength = input.text.length;
+      return fromArray([]);
+    });
+
+    const messages = await run({
+      extract: () =>
+        Promise.resolve(okExtraction("x".repeat(MAX_INPUT_CHARS + 500))),
+      provider,
+    });
+
+    expect(sentLength).toBeLessThanOrEqual(MAX_INPUT_CHARS);
+    expect(messages[0]).toMatchObject({ type: "extracted", truncated: true });
+  });
+
+  it("forwards provider errors with their retry delay", async () => {
+    const provider = fakeProvider(() => ({
+      [Symbol.asyncIterator]: () => ({
+        next: () =>
+          Promise.reject(
+            new AIProviderError("rate_limited", { retryAfterMs: 5_000 }),
+          ),
+      }),
+    }));
+
+    expect((await run({ provider })).at(-1)).toEqual({
+      type: "error",
+      code: "rate_limited",
+      retryAfterMs: 5_000,
+    });
+  });
+
+  it("reports failures to the diagnostics hook", async () => {
+    const failure = new AIProviderError("timeout");
+    const onError = vi.fn();
+    const provider = fakeProvider(() => ({
+      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(failure) }),
+    }));
+
+    await run({ provider, onError });
+
+    expect(onError).toHaveBeenCalledWith(failure);
+  });
+
+  it("maps unexpected errors to unknown", async () => {
+    expect(
+      await run({
+        getApiKey: () => Promise.reject(new Error("storage broke")),
+      }),
+    ).toEqual([{ type: "error", code: "unknown" }]);
+  });
+
+  it("passes the abort signal to the provider and emits nothing after abort", async () => {
+    const controller = new AbortController();
+    let receivedSignal: AbortSignal | undefined;
+    const provider = fakeProvider((_input, options) => {
+      receivedSignal = options.signal;
+      controller.abort();
+      return fromArray([{ type: "tldr", text: "Late" }]);
+    });
+
+    const messages = await run({ provider }, controller.signal);
+
+    expect(receivedSignal).toBe(controller.signal);
+    expect(messages).toEqual([
+      { type: "extracted", title: "Title", wordCount: 2, truncated: false },
+    ]);
+  });
+});

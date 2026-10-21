@@ -1,0 +1,47 @@
+export const en = {
+  "panel.makeReadable": "Make this page readable",
+  "panel.tryAgain": "Try again",
+  "panel.loading": "Reading the page…",
+  "panel.tldrHeading": "TL;DR",
+  "panel.readingTime": "{minutes} min read",
+  "panel.truncated":
+    "This page is long, so only the first part was summarized.",
+
+  "key.heading": "Add your {provider} API key",
+  "key.description":
+    "FocusRead uses your own key. You can get a free key at {url}.",
+  "key.label": "API key",
+  "key.save": "Save key",
+  "key.change": "Change API key",
+  "key.storageNote":
+    "Your key is stored only in this browser on this device and is sent only to {provider}. It is not encrypted.",
+  "key.permissionDenied":
+    "FocusRead needs permission to contact {provider} to use your key.",
+
+  "error.no_key": "Add an API key to get started.",
+  "error.no_content": "No article found on this page.",
+  "error.page_unsupported":
+    "FocusRead can't read this page. Browser pages and extension stores are off limits. On a normal page, click the FocusRead toolbar button, then try again.",
+  "error.invalid_key":
+    "Your API key was not accepted. Check it and save it again.",
+  "error.rate_limited":
+    "Too many requests right now. Wait a moment, then try again.",
+  "error.rate_limited_wait":
+    "Too many requests. Try again in {seconds} seconds.",
+  "error.quota_exceeded":
+    "Your {provider} account has run out of free credits or quota.",
+  "error.model_unavailable":
+    "The AI model FocusRead uses is no longer available at {provider}. Update FocusRead to get a newer model.",
+  "error.input_too_long": "This page is too long for the AI model.",
+  "error.invalid_output":
+    "The AI answer came back in an unexpected format. Try again.",
+  "error.timeout":
+    "{provider} is taking too long to answer. It may be busy; try again in a moment.",
+  "error.network":
+    "Couldn't reach {provider}. Check your connection, then try again.",
+  "error.connection_lost":
+    "The connection inside FocusRead was interrupted. Try again.",
+  "error.unknown": "Something went wrong. Try again.",
+} as const;
+
+export type MessageKey = keyof typeof en;
