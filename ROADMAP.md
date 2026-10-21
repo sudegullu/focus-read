@@ -1,0 +1,156 @@
+# FocusRead Roadmap
+
+Working plan derived from `CLAUDE.md`. Each phase ends with a shippable, tested increment.
+Check items off as they land. Do not start a phase before the previous phase's exit criteria pass.
+
+Legend: **[core]** `packages/core` · **[ext]** `apps/extension` · **[ui]** `packages/ui` · **[web]** `apps/web`
+
+---
+
+## Phase 0 — Bootstrap (½–1 day)
+
+Goal: empty but fully wired monorepo. Every command in `CLAUDE.md` runs green.
+
+- [x] `git init`, `.gitignore`, `.editorconfig`, rename `claude.md` → `CLAUDE.md` (case matters on Linux CI)
+- [x] Root `package.json` with Bun workspaces: `apps/*`, `packages/*`
+- [x] Shared `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)
+- [x] Lint/format: **ESLint** (flat config + typescript-eslint, react-hooks, jsx-a11y) + **Prettier** (`eslint-config-prettier` to avoid rule overlap)
+- [x] `packages/core` skeleton + Vitest; one trivial test passes under `bun run test`
+- [x] `apps/extension`: `bunx wxt init` (React template), Tailwind, shadcn/ui init
+- [x] `packages/ui` skeleton, consumed by extension
+- [x] Root scripts: `lint`, `format`, `typecheck`, `test` (`test:e2e` lands in Phase 6, `web` in Phase 5)
+- [x] `core/constants.ts` (max input chars, timeouts, chunk size) — the single home for limits
+- [x] `core/brand.ts` with `PRODUCT_NAME = "FocusRead"`
+- [x] CI (GitHub Actions): install → lint → typecheck → unit tests → extension build
+
+**Exit:** `bun install && bun run lint && bun run typecheck && bun run test && bun run --filter extension build` all pass; unpacked build loads in Chrome with an empty side panel.
+
+---
+
+## Phase 1 — Spike: page → streamed TL;DR (3–5 days)
+
+Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; architecture is not.
+
+### 1a. Messaging + browser wrappers
+
+- [ ] [core] `messages.ts`: discriminated union + Zod schemas for all cross-context messages
+- [ ] [ext] Thin wrappers: `storage`, `tabs`, `runtime` (mockable)
+- [ ] [ext] Streaming over `chrome.runtime.Port` (side panel ↔ background). Port also keeps the MV3 service worker alive during long generations
+- [ ] Port disconnect → `AbortController.abort()` on in-flight request
+
+### 1b. Extraction
+
+- [ ] [core] `extraction/`: wrapper over `@mozilla/readability` taking an injected `Document`; text cleanup; returns `{ title, text, wordCount, lang }`
+- [ ] [ext] `content.ts`: injected on demand via `scripting.executeScript` (activeTab), not on every page
+- [ ] [core] Truncation to `MAX_INPUT_CHARS` with `truncated: boolean` flag surfaced to UI
+- [ ] Tests with fixture HTML under **jsdom** (per-file environment, only extraction tests), including "no article found" case
+
+### 1c. One provider
+
+- [ ] [core] `AIProvider` interface, `ProviderError` with shared codes (`invalid_key`, `rate_limited`, `quota_exceeded`, `input_too_long`, `network`, `unknown`)
+- [ ] [core] SSE parser as a standalone pure module (reused by every provider)
+- [ ] [core] `openai-compatible` base: request builder, stream delta parsing, error mapping
+- [ ] [core] **NVIDIA NIM** adapter on top of it (free key from build.nvidia.com, base `https://integrate.api.nvidia.com/v1`, default model in constants, abort support)
+- [ ] [core] `validateKey` via a minimal 1-token completion (do not rely on `/v1/models` — may not require auth)
+- [ ] [core] `rate_limited` mapping honours `Retry-After`; UI shows wait time (free tier ~40 req/min)
+- [ ] [ext] `optional_host_permissions: ["https://integrate.api.nvidia.com/*"]`, requested when user saves the key (avoids CORS issues, no `<all_urls>`)
+- [ ] [core] `prompts/v1.ts` — TL;DR only for now
+- [ ] Tests: mocked `fetch` for streaming parse, each error mapping, abort mid-stream
+
+### 1d. Side panel
+
+- [ ] [ext] Action click opens side panel (`sidePanel.setPanelBehavior`)
+- [ ] [ext] "Make readable" button → extract → stream TL;DR into panel
+- [ ] States: idle, loading skeleton, streaming, done, error, "no readable content", truncated notice
+- [ ] Temporary key entry (dev-only input stored in `storage.local`), replaced in Phase 2
+
+### Spike risks to verify early (day 1)
+
+- NVIDIA endpoint reachable from service worker with optional host permission; streaming works; which free models give good JSON
+- `activeTab` grant when the action opens the side panel instead of a popup
+- Service worker lifetime across a 30–60 s stream
+- Readability quality on 10 real sites (news, blog, docs, Medium, Wikipedia)
+
+**Exit:** on a real article, clicking the action streams a TL;DR into the side panel; closing the panel cancels the request (verified in network tab); unit tests cover extraction, SSE parser, adapter error mapping.
+
+---
+
+## Phase 2 — Settings & providers (1 week)
+
+- [ ] [core] `settings/`: Zod schema + defaults + migrations (versioned)
+- [ ] [core] OpenAI adapter (reuses `openai-compatible` base), Anthropic adapter (`anthropic-dangerous-direct-browser-access` header), Gemini adapter — same interface, same test suite shape
+- [ ] [core] Optional Chrome built-in Summarizer fallback (feature-detected, no key)
+- [ ] [ext] Options page: provider select, key entry, "Test key" (`validateKey`), clear key
+- [ ] Honest storage copy: "stored locally on this device, not encrypted"
+- [ ] [core] `i18n/`: typed `en`/`tr` dictionaries (`tr` typed against `en`), `t(locale, key, params)`, browser-language detection with `en` fallback
+- [ ] [ui] `useT()` hook; language switch in settings applies live to side panel + options (via storage change event)
+- [ ] [ext] `_locales/` (chrome.i18n) for manifest name/description only
+- [ ] Reading preferences stored (used in Phase 3)
+- [ ] Per-site allow-list with runtime optional host permission request
+- [ ] Configurable shortcuts via `commands`
+
+**Exit:** user can switch providers, validate keys, and every provider passes the shared adapter tests.
+
+---
+
+## Phase 3 — Local reading transforms (1 week)
+
+All pure functions in `core/transforms`, rendered by the side panel. Zero network.
+
+- [ ] Typography: font, size, line height, letter spacing, max line width
+- [ ] Focus emphasis (bold word beginnings) — never called "Bionic Reading"
+- [ ] Paragraph chunking
+- [ ] Reading time + progress bar
+- [ ] Reading ruler and focus mode (content script overlay in Shadow DOM)
+- [ ] `prefers-reduced-motion` / `prefers-color-scheme` respected
+- [ ] Local view works with **no API key configured** (first-run value without AI)
+
+**Exit:** reading view is useful without any provider; transforms have unit tests.
+
+---
+
+## Phase 4 — Full structured output (1–2 weeks incl. user testing)
+
+- [ ] [core] `schemas/readingView.ts` per contract in `CLAUDE.md`
+- [ ] [core] `prompts/v2.ts` producing full `ReadingView`
+- [ ] [core] JSON Lines stream parser: line buffering across network chunks, per-line Zod validation, skip malformed lines, report missing required parts
+- [ ] Invalid output → one retry → graceful error
+- [ ] UI: TL;DR, sections, action-item checklist, key terms, "Explain more simply"
+- [ ] Cache results per URL + prompt version in `storage.local` (with size cap)
+- [ ] Test with 5+ ADHD users; collect feedback on length, tone, layout
+
+**Exit:** full reading view on 10 fixture articles; schema tests pass; user feedback recorded.
+
+---
+
+## Phase 5 — Website + privacy policy (3–5 days)
+
+- [ ] [web] Astro: landing, install guide, BYOK how-to per provider, FAQ
+- [ ] Privacy policy (no backend, no telemetry, keys local, content goes only to chosen provider)
+- [ ] EN + TR; WCAG 2.2 AA check
+
+## Phase 6 — Hardening & Chrome Web Store (1 week)
+
+- [ ] E2E (Playwright): fixture article → mocked provider → TL;DR renders; settings persist
+- [ ] Accessibility audit (keyboard-only pass, screen reader pass, contrast)
+- [ ] Strict CSP, permission review (no `<all_urls>`), bundle size check
+- [ ] Store assets: icons, screenshots, description, permission justifications
+- [ ] `bun run --filter extension zip` → submit
+
+## Later
+
+- Edge / Firefox builds (WXT targets)
+- Phase 7: PDF via custom `pdf.js` viewer
+- Phase 8: Google Docs via Docs API
+
+---
+
+## Open decisions
+
+| Decision                               | Recommendation                                                                                    | When    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- | ------- |
+| Lint/format                            | ESLint + Prettier ✅ decided                                                                      | Phase 0 |
+| First provider                         | NVIDIA NIM (free) ✅ decided                                                                      | Phase 1 |
+| Streaming format for structured output | JSON Lines ✅ decided                                                                             | Phase 4 |
+| i18n                                   | Custom typed module in core (runtime language switch) ✅ decided; `chrome.i18n` only for manifest | Phase 2 |
+| DOM for extraction tests               | jsdom ✅ decided                                                                                  | Phase 1 |

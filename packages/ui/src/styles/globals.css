@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Calm, low-contrast-glare palette. All text/background pairs meet WCAG 2.2 AA. */
+:root {
+  --background: oklch(0.985 0.004 85);
+  --foreground: oklch(0.24 0.01 260);
+  --muted: oklch(0.95 0.006 85);
+  --muted-foreground: oklch(0.46 0.012 260);
+  --primary: oklch(0.45 0.09 245);
+  --primary-foreground: oklch(0.985 0.004 85);
+  --border: oklch(0.89 0.008 85);
+  --ring: oklch(0.55 0.12 245);
+  --destructive: oklch(0.52 0.17 25);
+  --radius: 0.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --background: oklch(0.2 0.008 260);
+    --foreground: oklch(0.92 0.006 85);
+    --muted: oklch(0.26 0.008 260);
+    --muted-foreground: oklch(0.72 0.01 260);
+    --primary: oklch(0.75 0.09 245);
+    --primary-foreground: oklch(0.2 0.008 260);
+    --border: oklch(0.32 0.008 260);
+    --ring: oklch(0.7 0.11 245);
+    --destructive: oklch(0.7 0.15 25);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
