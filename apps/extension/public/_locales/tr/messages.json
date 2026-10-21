@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "FocusRead",
+    "description": "Extension name. A brand: keep it untranslated."
+  },
+  "extDescription": {
+    "message": "Her makaleyi DEHB ile okumayı kolaylaştırır: özet, bölüm bölüm özetler ve sakin okuma araçları. Kendi yapay zekâ anahtarını kullan.",
+    "description": "Extension description shown in the store and on the extensions page."
+  },
+  "commandMakeReadable": {
+    "message": "Bu sayfayı okunur hale getir",
+    "description": "Keyboard shortcut that opens the panel and summarizes the current page."
+  }
+}

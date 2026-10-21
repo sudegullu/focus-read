@@ -2,6 +2,11 @@ export const en = {
   "panel.noKey": "Add your {provider} API key in settings to get started.",
   "panel.openSettings": "Open settings",
   "panel.settings": "Settings",
+  "panel.alwaysSite": "Always make {site} readable",
+  "panel.alwaysSiteHelp":
+    "While this panel is open, pages on this site are summarized as soon as you open them. Chrome will ask for access to this site only.",
+  "panel.alwaysSiteDenied":
+    "Chrome didn't grant access to {site}, so it wasn't added.",
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",
@@ -51,6 +56,17 @@ export const en = {
     "On Gemini's free tier, Google may use what you send to improve its products. Use a paid key if the pages you read are private.",
   "settings.noticeOpenRouter":
     "OpenRouter passes your text to the company that hosts the model you pick. Hosts of free models may store or use it.",
+  "settings.sites": "Always readable sites",
+  "settings.sitesHelp":
+    "While the FocusRead panel is open, pages on these sites are summarized as soon as you open them.",
+  "settings.sitesEmpty":
+    'No sites yet. After making a page readable, turn on "Always make this site readable" in the panel.',
+  "settings.siteRemove": "Remove {site}",
+  "settings.remove": "Remove",
+  "settings.shortcuts": "Keyboard shortcuts",
+  "settings.shortcutOpenPanel": "Open FocusRead",
+  "settings.shortcutNone": "Not set",
+  "settings.shortcutsChange": "Change shortcuts in Chrome",
   "settings.save": "Save",
   "settings.saved": "Saved.",
   "key.storageNote":

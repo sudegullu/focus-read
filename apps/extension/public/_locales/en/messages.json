@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "FocusRead",
+    "description": "Extension name. A brand: keep it untranslated."
+  },
+  "extDescription": {
+    "message": "Make any article easier to read with ADHD: TL;DR, section summaries and calm reading tools. Bring your own AI key.",
+    "description": "Extension description shown in the store and on the extensions page."
+  },
+  "commandMakeReadable": {
+    "message": "Make this page readable",
+    "description": "Keyboard shortcut that opens the panel and summarizes the current page."
+  }
+}

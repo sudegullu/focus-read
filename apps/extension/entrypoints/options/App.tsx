@@ -15,6 +15,8 @@ import { updateSettings } from "@/lib/settingsStorage";
 import { fieldClass, helpClass, labelClass } from "@/lib/styles";
 import { KeySection } from "./KeySection";
 import { ModelSection } from "./ModelSection";
+import { ShortcutsSection } from "./ShortcutsSection";
+import { SitesSection } from "./SitesSection";
 
 /** Language names are shown in their own language, so they are not translated. */
 const LANGUAGE_NAMES: Record<Exclude<LocaleSetting, "auto">, string> = {
@@ -113,6 +115,14 @@ function SettingsForm({ settings }: { settings: Settings }) {
           provider={provider}
           settings={settings}
         />
+      </Section>
+
+      <Section title={t("settings.sites")}>
+        <SitesSection settings={settings} />
+      </Section>
+
+      <Section title={t("settings.shortcuts")}>
+        <ShortcutsSection />
       </Section>
     </>
   );

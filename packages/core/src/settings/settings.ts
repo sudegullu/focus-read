@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DEFAULT_PROVIDER_ID, PROVIDERS } from "../ai/providers/catalog";
 import { PROVIDER_IDS, type ProviderId } from "../ai/types";
 import { detectLocale, type Locale, LOCALES } from "../i18n";
+import { siteOrigin } from "../sites/sites";
 
 export const SETTINGS_VERSION = 1;
 
@@ -27,6 +28,14 @@ const settingsSchema = z.object({
     .default({})
     .catch({}),
   locale: z.enum(LOCALE_SETTINGS).default("auto").catch("auto"),
+  /** Sites (origins) whose pages are made readable automatically while the panel is open. */
+  allowedSites: z
+    .array(z.string())
+    .transform((sites) => [
+      ...new Set(sites.filter((site) => siteOrigin(site) === site)),
+    ])
+    .default([])
+    .catch([]),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -55,4 +64,14 @@ export function modelFor(
   providerId: ProviderId,
 ): string | undefined {
   return settings.models[providerId] ?? PROVIDERS[providerId].defaultModel;
+}
+
+/** Returns settings with `origin` added to or removed from the allow-list. */
+export function withSiteAllowed(
+  settings: Settings,
+  origin: string,
+  allowed: boolean,
+): Settings {
+  const others = settings.allowedSites.filter((site) => site !== origin);
+  return { ...settings, allowedSites: allowed ? [...others, origin] : others };
 }

@@ -93,16 +93,16 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 - [x] [core] `listModels` on every adapter; settings can load the provider's live model list
 - [x] [core] Provider catalog (metadata, UI-safe) split from adapters (`@focusread/core/providers`, background only)
 - [x] [core] OpenAI adapter (reuses `openai-compatible` base) and Gemini adapter; no verified default models, so users pick from the live list (`no_model` prompts them)
-- [ ] [core] Optional Chrome built-in Summarizer fallback (feature-detected, no key)
+- [ ] [core] Chrome built-in Summarizer fallback → postponed: no Turkish output (en/ja/es/de/fr only), needs >4 GB VRAM or 16 GB RAM + 22 GB disk; revisit when Turkish ships
 - [x] [ext] Options page: provider select, key entry, "Save and test" (`validateKey` in background), remove key; side panel links to it
 - [x] Honest storage copy: "stored locally on this device, not encrypted"
 - [x] [core] `i18n/`: typed `en`/`tr` dictionaries (`tr` typed against `en`), `t(locale, key, params)`, browser-language detection with `en` fallback
 - [x] [ui] `useT()` hook; language switch in settings applies live to side panel + options (via storage change event)
-- [ ] [ext] `_locales/` (chrome.i18n) for manifest name/description only
+- [x] [ext] `_locales/` (EN/TR) for manifest name, description and shortcut labels
 - [x] Model choice per provider (NVIDIA retires models without notice: `meta/llama-3.3-70b-instruct` hit end of life 2026-08-26). Curated list + "custom model id"; `model_unavailable` error links to it
 - [ ] Reading preferences stored → moved to Phase 3, with the code that uses them
-- [ ] Per-site allow-list with runtime optional host permission request
-- [ ] Configurable shortcuts via `commands`
+- [x] Per-site allow-list: panel toggle requests one site's permission; auto-generates while the panel is open; managed in settings (removing also revokes)
+- [x] Shortcuts: Alt+Shift+R opens the panel, Alt+Shift+M opens it and makes the page readable; settings shows keys and links to Chrome's shortcut page
 
 **Exit:** user can switch providers, validate keys, and every provider passes the shared adapter tests.
 

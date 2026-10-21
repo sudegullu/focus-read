@@ -1,5 +1,7 @@
 import { READING_VIEW_PORT } from "@focusread/core";
 import { browser } from "wxt/browser";
+import { MAKE_READABLE_COMMAND } from "@/lib/commands";
+import { requestGenerate } from "@/lib/pendingGenerate";
 import { handleReadingViewPort } from "@/lib/readingViewPort";
 import { handleRuntimeRequest } from "@/lib/runtimeHandlers";
 
@@ -12,6 +14,14 @@ export default defineBackground(() => {
 
   browser.action.onClicked.addListener((tab) => {
     void browser.sidePanel.open({ windowId: tab.windowId });
+  });
+
+  // Like a toolbar click, a shortcut grants activeTab for the current tab.
+  browser.commands.onCommand.addListener((command, tab) => {
+    if (command !== MAKE_READABLE_COMMAND || tab?.id === undefined) return;
+    // open() must run first, while the shortcut still counts as a user gesture.
+    void browser.sidePanel.open({ windowId: tab.windowId });
+    void requestGenerate(tab.id);
   });
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) =>

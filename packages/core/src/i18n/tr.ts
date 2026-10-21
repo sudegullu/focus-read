@@ -4,6 +4,11 @@ export const tr: Record<MessageKey, string> = {
   "panel.noKey": "Başlamak için ayarlardan {provider} API anahtarını ekle.",
   "panel.openSettings": "Ayarları aç",
   "panel.settings": "Ayarlar",
+  "panel.alwaysSite": "{site} sitesini her zaman okunur yap",
+  "panel.alwaysSiteHelp":
+    "Bu panel açıkken, bu sitedeki sayfalar açtığın anda özetlenir. Chrome yalnızca bu site için izin isteyecek.",
+  "panel.alwaysSiteDenied":
+    "Chrome {site} için izin vermedi, bu yüzden eklenmedi.",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
@@ -53,6 +58,17 @@ export const tr: Record<MessageKey, string> = {
     "Gemini'nin ücretsiz katmanında Google, gönderdiklerini ürünlerini geliştirmek için kullanabilir. Okuduğun sayfalar özelse ücretli bir anahtar kullan.",
   "settings.noticeOpenRouter":
     "OpenRouter metnini seçtiğin modeli barındıran şirkete iletir. Ücretsiz modellerin sağlayıcıları bu metni saklayabilir veya kullanabilir.",
+  "settings.sites": "Her zaman okunur siteler",
+  "settings.sitesHelp":
+    "FocusRead paneli açıkken, bu sitelerdeki sayfalar açtığın anda özetlenir.",
+  "settings.sitesEmpty":
+    'Henüz site yok. Bir sayfayı okunur hale getirdikten sonra paneldeki "her zaman okunur yap" seçeneğini aç.',
+  "settings.siteRemove": "{site} sitesini kaldır",
+  "settings.remove": "Kaldır",
+  "settings.shortcuts": "Klavye kısayolları",
+  "settings.shortcutOpenPanel": "FocusRead'i aç",
+  "settings.shortcutNone": "Atanmadı",
+  "settings.shortcutsChange": "Kısayolları Chrome'da değiştir",
   "settings.save": "Kaydet",
   "settings.saved": "Kaydedildi.",
   "key.storageNote":

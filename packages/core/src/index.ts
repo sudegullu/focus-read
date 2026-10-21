@@ -54,7 +54,9 @@ export {
   resolveLocale,
   type Settings,
   SETTINGS_VERSION,
+  withSiteAllowed,
 } from "./settings/settings";
+export { siteLabel, siteOrigin, sitePermissionPattern } from "./sites/sites";
 
 export {
   runReadingView,
