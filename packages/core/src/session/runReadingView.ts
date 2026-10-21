@@ -18,6 +18,8 @@ export interface ReadingViewSessionDeps {
   onError?(error: unknown): void;
   /** Overrides MAX_INPUT_CHARS, e.g. for smaller provider limits or diagnostics. */
   maxInputChars?: number;
+  /** Model id; the provider default when omitted. */
+  model?: string;
 }
 
 export interface ReadingViewRequest {
@@ -74,7 +76,9 @@ export async function runReadingView(
 
     const chunks = deps.provider.generateReadingView(
       { title: article.title, text, lang: article.lang, outputLocale: locale },
-      { apiKey, signal },
+      deps.model === undefined
+        ? { apiKey, signal }
+        : { apiKey, signal, model: deps.model },
     );
     for await (const chunk of chunks) emit({ type: "chunk", chunk });
     emit({ type: "done" });

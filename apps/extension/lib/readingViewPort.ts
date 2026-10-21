@@ -1,6 +1,6 @@
 import {
-  DEFAULT_PROVIDER_ID,
   panelToBackgroundSchema,
+  type ReadingViewRequest,
   PROVIDERS,
   runReadingView,
   SERVICE_WORKER_KEEPALIVE_MS,
@@ -8,10 +8,7 @@ import {
 import type { Browser } from "wxt/browser";
 import { getApiKey } from "./apiKeyStorage";
 import { runExtraction } from "./browserApi";
-
-const provider = PROVIDERS[DEFAULT_PROVIDER_ID].create({
-  fetch: (input, init) => fetch(input, init),
-});
+import { getSettings } from "./settingsStorage";
 
 async function extractWithDiagnostics(tabId: number): Promise<unknown> {
   try {
@@ -47,22 +44,44 @@ export function handleReadingViewPort(port: Browser.runtime.Port): void {
       if (!controller.signal.aborted) port.postMessage({ type: "keepalive" });
     }, SERVICE_WORKER_KEEPALIVE_MS);
 
-    void runReadingView(
-      message.data,
-      {
-        extract: extractWithDiagnostics,
-        getApiKey: () => getApiKey(provider.id),
-        provider,
-        emit: (out) => port.postMessage(out),
-        onError: (error) => {
-          // Dev builds only: error codes and causes (e.g. "Failed to fetch"), never content.
-          if (import.meta.env.DEV)
-            console.warn("[FocusRead] generation failed:", error, {
-              cause: error instanceof Error ? error.cause : undefined,
-            });
-        },
-      },
-      controller.signal,
-    ).finally(() => clearInterval(keepalive));
+    void startReadingView(port, message.data, controller.signal)
+      .catch(() => {
+        // Only reachable if reading settings from storage fails.
+        if (!controller.signal.aborted)
+          port.postMessage({ type: "error", code: "unknown" });
+      })
+      .finally(() => clearInterval(keepalive));
   });
+}
+
+/** Reads the current provider and model from settings for every request. */
+async function startReadingView(
+  port: Browser.runtime.Port,
+  request: ReadingViewRequest,
+  signal: AbortSignal,
+): Promise<void> {
+  const settings = await getSettings();
+  const provider = PROVIDERS[settings.providerId].create({
+    fetch: (input, init) => fetch(input, init),
+  });
+  const model = settings.models[settings.providerId];
+
+  await runReadingView(
+    request,
+    {
+      extract: extractWithDiagnostics,
+      getApiKey: () => getApiKey(provider.id),
+      provider,
+      ...(model === undefined ? {} : { model }),
+      emit: (out) => port.postMessage(out),
+      onError: (error) => {
+        // Dev builds only: error codes and causes (e.g. "Failed to fetch"), never content.
+        if (import.meta.env.DEV)
+          console.warn("[FocusRead] generation failed:", error, {
+            cause: error instanceof Error ? error.cause : undefined,
+          });
+      },
+    },
+    signal,
+  );
 }

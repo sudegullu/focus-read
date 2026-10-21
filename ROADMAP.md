@@ -86,16 +86,16 @@ Goal: prove the riskiest path end-to-end with one provider. Ugly UI is fine; arc
 
 ## Phase 2 — Settings & providers (1 week)
 
-- [ ] [core] `settings/`: Zod schema + defaults + migrations (versioned)
+- [x] [core] `settings/`: Zod schema + defaults, versioned; each corrupt field falls back on its own
 - [ ] [core] OpenAI adapter (reuses `openai-compatible` base), Anthropic adapter (`anthropic-dangerous-direct-browser-access` header), Gemini adapter — same interface, same test suite shape
 - [ ] [core] Optional Chrome built-in Summarizer fallback (feature-detected, no key)
-- [ ] [ext] Options page: provider select, key entry, "Test key" (`validateKey`), clear key
-- [ ] Honest storage copy: "stored locally on this device, not encrypted"
-- [ ] [core] `i18n/`: typed `en`/`tr` dictionaries (`tr` typed against `en`), `t(locale, key, params)`, browser-language detection with `en` fallback
-- [ ] [ui] `useT()` hook; language switch in settings applies live to side panel + options (via storage change event)
+- [x] [ext] Options page: provider select, key entry, "Save and test" (`validateKey` in background), remove key; side panel links to it
+- [x] Honest storage copy: "stored locally on this device, not encrypted"
+- [x] [core] `i18n/`: typed `en`/`tr` dictionaries (`tr` typed against `en`), `t(locale, key, params)`, browser-language detection with `en` fallback
+- [x] [ui] `useT()` hook; language switch in settings applies live to side panel + options (via storage change event)
 - [ ] [ext] `_locales/` (chrome.i18n) for manifest name/description only
-- [ ] Model choice per provider (NVIDIA retires models without notice: `meta/llama-3.3-70b-instruct` hit end of life 2026-08-26). Curated list + "custom model id"; `model_unavailable` error links to it
-- [ ] Reading preferences stored (used in Phase 3)
+- [x] Model choice per provider (NVIDIA retires models without notice: `meta/llama-3.3-70b-instruct` hit end of life 2026-08-26). Curated list + "custom model id"; `model_unavailable` error links to it
+- [ ] Reading preferences stored → moved to Phase 3, with the code that uses them
 - [ ] Per-site allow-list with runtime optional host permission request
 - [ ] Configurable shortcuts via `commands`
 

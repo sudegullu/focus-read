@@ -1,4 +1,7 @@
 export const en = {
+  "panel.noKey": "Add your {provider} API key in settings to get started.",
+  "panel.openSettings": "Open settings",
+  "panel.settings": "Settings",
   "panel.makeReadable": "Make this page readable",
   "panel.tryAgain": "Try again",
   "panel.loading": "Reading the page…",
@@ -13,8 +16,31 @@ export const en = {
   "key.description":
     "FocusRead uses your own key. You can get a free key at {url}.",
   "key.label": "API key",
-  "key.save": "Save key",
-  "key.change": "Change API key",
+  "key.replaceLabel": "New API key",
+  "key.saveAndTest": "Save and test key",
+  "key.testing": "Testing your key with {provider}…",
+  "key.valid": "Your key works and is saved.",
+  "key.invalid": "{provider} did not accept this key, so it was not saved.",
+  "key.savedUnverified":
+    "Key saved, but it could not be checked right now. {reason}",
+  "key.saved": "A key is saved for {provider}.",
+  "key.none": "No key saved yet.",
+  "key.remove": "Remove key",
+  "key.removed": "Key removed.",
+
+  "settings.title": "{product} settings",
+  "settings.language": "Language",
+  "settings.languageAuto": "Same as browser",
+  "settings.provider": "AI provider",
+  "settings.providerHelp":
+    "FocusRead sends page text only to the provider you choose, and only when you ask.",
+  "settings.model": "Model",
+  "settings.modelDefault": "{model} (default)",
+  "settings.modelCustom": "Other model…",
+  "settings.modelCustomLabel": "Model id",
+  "settings.modelCustomHelp": "Any chat model id from {provider}'s model list.",
+  "settings.save": "Save",
+  "settings.saved": "Saved.",
   "key.storageNote":
     "Your key is stored only in this browser on this device and is sent only to {provider}. It is not encrypted.",
   "key.permissionDenied":

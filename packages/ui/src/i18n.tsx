@@ -5,10 +5,17 @@ import {
   type MessageParams,
   translate,
 } from "@focusread/core";
-import { createContext, type ReactNode, useCallback, useContext } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+} from "react";
 
 const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);
 
+/** Provides the UI locale and keeps `<html lang>` in sync so screen readers pronounce text correctly. */
 export function I18nProvider({
   locale,
   children,
@@ -16,6 +23,10 @@ export function I18nProvider({
   locale: Locale;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   return <LocaleContext value={locale}>{children}</LocaleContext>;
 }
 

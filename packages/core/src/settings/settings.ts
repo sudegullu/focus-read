@@ -1,0 +1,54 @@
+import { z } from "zod";
+import { DEFAULT_PROVIDER_ID, PROVIDERS } from "../ai/providers/registry";
+import { PROVIDER_IDS, type ProviderId } from "../ai/types";
+import { detectLocale, type Locale, LOCALES } from "../i18n";
+
+export const SETTINGS_VERSION = 1;
+
+export const LOCALE_SETTINGS = ["auto", ...LOCALES] as const;
+export type LocaleSetting = (typeof LOCALE_SETTINGS)[number];
+
+/** Upper bound for user-entered model ids; real ids are far shorter. */
+const MAX_MODEL_ID_CHARS = 200;
+
+export const modelIdSchema = z.string().trim().min(1).max(MAX_MODEL_ID_CHARS);
+
+// Every field falls back to its default on its own, so one corrupt value never
+// resets the rest and parsing never throws.
+const settingsSchema = z.object({
+  version: z.literal(SETTINGS_VERSION),
+  providerId: z
+    .enum(PROVIDER_IDS)
+    .default(DEFAULT_PROVIDER_ID)
+    .catch(DEFAULT_PROVIDER_ID),
+  /** Chosen model per provider; missing means the provider default. */
+  models: z
+    .partialRecord(z.enum(PROVIDER_IDS), modelIdSchema)
+    .default({})
+    .catch({}),
+  locale: z.enum(LOCALE_SETTINGS).default("auto").catch("auto"),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
+/**
+ * Reads stored settings of any shape. Version 1 is the first version; when the shape
+ * changes, add a migration from the stored version here before parsing.
+ */
+export function parseSettings(raw: unknown): Settings {
+  const stored = typeof raw === "object" && raw !== null ? raw : {};
+  return settingsSchema.parse({ ...stored, version: SETTINGS_VERSION });
+}
+
+export const DEFAULT_SETTINGS: Settings = parseSettings({});
+
+export function resolveLocale(
+  setting: LocaleSetting,
+  browserLanguages: readonly string[],
+): Locale {
+  return setting === "auto" ? detectLocale(browserLanguages) : setting;
+}
+
+export function modelFor(settings: Settings, providerId: ProviderId): string {
+  return settings.models[providerId] ?? PROVIDERS[providerId].defaultModel;
+}

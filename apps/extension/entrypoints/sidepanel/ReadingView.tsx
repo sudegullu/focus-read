@@ -4,7 +4,7 @@ import {
   type ProviderDescriptor,
 } from "@focusread/core";
 import { type Translate, useT } from "@focusread/ui";
-import { buttonClass } from "./styles";
+import { buttonClass } from "@/lib/styles";
 import type { ReadingViewState } from "./useReadingView";
 
 const MS_PER_SECOND = 1_000;

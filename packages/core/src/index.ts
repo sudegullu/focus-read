@@ -15,6 +15,7 @@ export type {
   ProviderId,
   ReadingViewInput,
 } from "./ai/types";
+export { PROVIDER_IDS } from "./ai/types";
 export {
   type ReadingViewChunk,
   type SectionChunk,
@@ -39,8 +40,23 @@ export {
   backgroundToPanelSchema,
   type PanelToBackgroundMessage,
   panelToBackgroundSchema,
+  keyValidationResultSchema,
   READING_VIEW_PORT,
+  type RuntimeRequest,
+  runtimeRequestSchema,
 } from "./messaging/messages";
+
+export {
+  DEFAULT_SETTINGS,
+  LOCALE_SETTINGS,
+  type LocaleSetting,
+  modelFor,
+  modelIdSchema,
+  parseSettings,
+  resolveLocale,
+  type Settings,
+  SETTINGS_VERSION,
+} from "./settings/settings";
 
 export {
   runReadingView,

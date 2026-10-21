@@ -19,6 +19,10 @@ export async function setApiKey(
   await apiKeyItem(providerId).setValue(key);
 }
 
+export async function removeApiKey(providerId: ProviderId): Promise<void> {
+  await apiKeyItem(providerId).removeValue();
+}
+
 export function watchApiKey(
   providerId: ProviderId,
   onChange: (key: string | undefined) => void,

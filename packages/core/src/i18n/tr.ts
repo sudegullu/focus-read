@@ -1,6 +1,9 @@
 import type { MessageKey } from "./en";
 
 export const tr: Record<MessageKey, string> = {
+  "panel.noKey": "Başlamak için ayarlardan {provider} API anahtarını ekle.",
+  "panel.openSettings": "Ayarları aç",
+  "panel.settings": "Ayarlar",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
@@ -14,8 +17,32 @@ export const tr: Record<MessageKey, string> = {
   "key.description":
     "FocusRead kendi anahtarını kullanır. Ücretsiz bir anahtarı {url} adresinden alabilirsin.",
   "key.label": "API anahtarı",
-  "key.save": "Anahtarı kaydet",
-  "key.change": "API anahtarını değiştir",
+  "key.replaceLabel": "Yeni API anahtarı",
+  "key.saveAndTest": "Kaydet ve anahtarı test et",
+  "key.testing": "Anahtarın {provider} ile test ediliyor…",
+  "key.valid": "Anahtarın çalışıyor ve kaydedildi.",
+  "key.invalid": "{provider} bu anahtarı kabul etmedi, bu yüzden kaydedilmedi.",
+  "key.savedUnverified":
+    "Anahtar kaydedildi ama şu anda kontrol edilemedi. {reason}",
+  "key.saved": "{provider} için kayıtlı bir anahtar var.",
+  "key.none": "Henüz kayıtlı anahtar yok.",
+  "key.remove": "Anahtarı sil",
+  "key.removed": "Anahtar silindi.",
+
+  "settings.title": "{product} ayarları",
+  "settings.language": "Dil",
+  "settings.languageAuto": "Tarayıcıyla aynı",
+  "settings.provider": "Yapay zekâ sağlayıcısı",
+  "settings.providerHelp":
+    "FocusRead sayfa metnini yalnızca seçtiğin sağlayıcıya ve yalnızca sen istediğinde gönderir.",
+  "settings.model": "Model",
+  "settings.modelDefault": "{model} (varsayılan)",
+  "settings.modelCustom": "Başka bir model…",
+  "settings.modelCustomLabel": "Model kimliği",
+  "settings.modelCustomHelp":
+    "{provider} model listesindeki herhangi bir sohbet modeli kimliği.",
+  "settings.save": "Kaydet",
+  "settings.saved": "Kaydedildi.",
   "key.storageNote":
     "Anahtarın yalnızca bu cihazdaki bu tarayıcıda saklanır ve yalnızca {provider} servisine gönderilir. Şifrelenmez.",
   "key.permissionDenied":

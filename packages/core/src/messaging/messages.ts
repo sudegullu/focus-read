@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AI_ERROR_CODES } from "../ai/errors";
 import { readingViewChunkSchema } from "../ai/schemas/readingViewChunk";
+import { PROVIDER_IDS } from "../ai/types";
 import { LOCALES } from "../i18n";
 
 /** Name of the long-lived port between the side panel and the background service worker. */
@@ -43,6 +44,25 @@ export const backgroundToPanelSchema = z.discriminatedUnion("type", [
   }),
 ]);
 export type BackgroundToPanelMessage = z.infer<typeof backgroundToPanelSchema>;
+
+/** One-shot requests from extension pages (options) to the background. */
+export const runtimeRequestSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("validateKey"),
+    providerId: z.enum(PROVIDER_IDS),
+    key: z.string().trim().min(1),
+  }),
+]);
+export type RuntimeRequest = z.infer<typeof runtimeRequestSchema>;
+
+export const keyValidationResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({
+    ok: z.literal(false),
+    code: z.enum(AI_ERROR_CODES),
+    retryAfterMs: z.number().nonnegative().optional(),
+  }),
+]);
 
 /** Result returned by the content script; validated in the background before use. */
 export const extractionResultSchema = z.discriminatedUnion("status", [
