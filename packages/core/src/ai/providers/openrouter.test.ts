@@ -37,6 +37,64 @@ describe("OpenRouter provider", () => {
     });
   });
 
+  it("asks to switch reasoning off", async () => {
+    const { fetch, provider } = setup(() =>
+      streamingResponse(openAIStream(['{"type":"tldr","text":"Ok"}\n'])),
+    );
+
+    await collect(
+      provider.generateReadingView(
+        { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+        { apiKey: "sk-or-test" },
+      ),
+    );
+
+    expect(requestJson(fetch.mock.calls[0]?.[1])).toMatchObject({
+      reasoning: { enabled: false },
+    });
+  });
+
+  it("retries without the reasoning switch when a model rejects it", async () => {
+    let calls = 0;
+    const { fetch, provider } = setup(() => {
+      calls++;
+      return calls === 1
+        ? new Response('{"error":{"message":"Reasoning is mandatory"}}', {
+            status: 400,
+          })
+        : streamingResponse(openAIStream(['{"type":"tldr","text":"Ok"}\n']));
+    });
+
+    expect(
+      await collect(
+        provider.generateReadingView(
+          { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+          { apiKey: "sk-or-test", model: "mandatory/reasoner:free" },
+        ),
+      ),
+    ).toEqual([{ type: "tldr", text: "Ok" }]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(requestJson(fetch.mock.calls[1]?.[1])).not.toHaveProperty(
+      "reasoning",
+    );
+  });
+
+  it("does not retry on other errors", async () => {
+    const { fetch, provider } = setup(
+      () => new Response("{}", { status: 429 }),
+    );
+
+    await expect(
+      collect(
+        provider.generateReadingView(
+          { title: "T", text: "Body.", lang: "en", outputLocale: "en" },
+          { apiKey: "sk-or-test" },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: "rate_limited" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("checks a key via the authenticated key-info endpoint, without a completion", async () => {
     const { fetch, provider } = setup(
       () => new Response(JSON.stringify({ data: {} }), { status: 200 }),

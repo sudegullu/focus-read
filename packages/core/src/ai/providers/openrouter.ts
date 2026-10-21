@@ -16,6 +16,9 @@ export function createOpenRouterProvider(deps: ProviderDeps): AIProvider {
       defaultModel: OPENROUTER_DEFAULT_MODEL,
       // The model list is public, so it cannot prove a key works; key info needs auth.
       validateWith: { getPath: "/key" },
+      // Free reasoning models spent 40s+ thinking and sometimes produced nothing.
+      // Models with mandatory reasoning reject this; the base then retries without it.
+      optionalBody: { reasoning: { enabled: false } },
     },
     deps,
   );

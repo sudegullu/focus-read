@@ -35,6 +35,12 @@ export interface OpenAICompatibleConfig {
   /** Provider-specific request fields merged into every chat completion request. */
   extraBody?: Record<string, unknown>;
   /**
+   * Fields sent when the chosen model accepts them. If the provider rejects the request
+   * with a 400, it is retried once without them (e.g. switching reasoning off, which
+   * some models reject).
+   */
+  optionalBody?: Record<string, unknown>;
+  /**
    * How to check a key. "models" (default) lists models: free, but only meaningful when
    * the list requires auth. "completion" sends a 1-token request to `defaultModel`.
    * `{ getPath }` calls an authenticated GET endpoint (e.g. key info) that costs nothing.
@@ -49,6 +55,7 @@ export interface OpenAICompatibleConfig {
 }
 
 const STREAM_DONE = "[DONE]";
+const HTTP_BAD_REQUEST = 400;
 
 const streamEventSchema = z.object({
   choices: z
@@ -76,7 +83,19 @@ export function createOpenAICompatibleProvider(
     apiKey: string,
     signal: AbortSignal,
   ): Promise<Response> {
-    const response = await deps.fetch(`${config.baseUrl}${path}`, {
+    const response = await send(path, body, apiKey, signal);
+    if (!response.ok) throw await errorFromResponse(response);
+    return response;
+  }
+
+  /** POSTs and returns the response as-is, without turning errors into exceptions. */
+  function send(
+    path: string,
+    body: Record<string, unknown>,
+    apiKey: string,
+    signal: AbortSignal,
+  ): Promise<Response> {
+    return deps.fetch(`${config.baseUrl}${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -85,8 +104,28 @@ export function createOpenAICompatibleProvider(
       body: JSON.stringify(body),
       signal,
     });
-    if (!response.ok) throw await errorFromResponse(response);
-    return response;
+  }
+
+  /** Sends with `optionalBody`; on a 400, retries once without it. */
+  async function postChat(
+    body: Record<string, unknown>,
+    apiKey: string,
+    signal: AbortSignal,
+  ): Promise<Response> {
+    if (config.optionalBody) {
+      const response = await send(
+        "/chat/completions",
+        { ...config.optionalBody, ...body },
+        apiKey,
+        signal,
+      );
+      if (response.status !== HTTP_BAD_REQUEST) {
+        if (!response.ok) throw await errorFromResponse(response);
+        return response;
+      }
+      await response.body?.cancel();
+    }
+    return post("/chat/completions", body, apiKey, signal);
   }
 
   async function* streamText(
@@ -101,8 +140,7 @@ export function createOpenAICompatibleProvider(
     try {
       const model = options.model ?? config.defaultModel;
       if (model === undefined) throw new AIProviderError("model_unavailable");
-      const response = await post(
-        "/chat/completions",
+      const response = await postChat(
         {
           ...config.extraBody,
           model,
