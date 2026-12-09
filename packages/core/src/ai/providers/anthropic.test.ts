@@ -7,7 +7,7 @@ import {
   requestJson,
   requestUrl,
 } from "../../test/helpers";
-import type { ReadingViewInput } from "../types";
+import type { AnswerInput, ReadingViewInput } from "../types";
 import { createAnthropicProvider } from "./anthropic";
 
 const input: ReadingViewInput = {
@@ -235,5 +235,59 @@ describe("Anthropic provider", () => {
       ok: false,
       code: "invalid_key",
     });
+  });
+});
+
+describe("Anthropic provider answerQuestion", () => {
+  const question: AnswerInput = {
+    title: "Title",
+    question: "Kayıt ne zaman?",
+    passages: [
+      { id: 1, text: "Kayıt Cuma günü başlar." },
+      { id: 3, text: "Geç başvurular kabul edilmez." },
+    ],
+    lang: "tr",
+    outputLocale: "tr",
+    readingLevel: "standard",
+    partial: false,
+  };
+
+  it("streams answer lines and sends the passages with the question", async () => {
+    const { fetch, provider } = setup(() =>
+      streamingResponse(
+        messageStream([
+          '{"type":"answer","text":"Cuma.","sou',
+          'rces":[1,7]}\n{"type":"answer","text":"Geç olmaz.","sources":[3]}',
+        ]),
+      ),
+    );
+
+    expect(
+      await collect(provider.answerQuestion(question, { apiKey: "sk-ant" })),
+    ).toEqual([
+      { type: "answer", text: "Cuma.", sources: [1] },
+      { type: "answer", text: "Geç olmaz.", sources: [3] },
+    ]);
+
+    const [, init] = fetch.mock.calls[0] ?? [];
+    const body: unknown = requestJson(init);
+    expect(body).toMatchObject({
+      model: ANTHROPIC_DEFAULT_MODEL,
+      stream: true,
+    });
+    const sent = JSON.stringify(body);
+    expect(sent).toContain('<passage id=\\"3\\">');
+    expect(sent).toContain("Kayıt ne zaman?");
+    expect(sent).toContain("Write ALL text in Turkish");
+  });
+
+  it("maps a rate limit to rate_limited", async () => {
+    const { provider } = setup(() =>
+      jsonError(429, "slow down", { "retry-after": "4" }),
+    );
+
+    await expect(
+      collect(provider.answerQuestion(question, { apiKey: "sk-ant" })),
+    ).rejects.toMatchObject({ code: "rate_limited", retryAfterMs: 4_000 });
   });
 });

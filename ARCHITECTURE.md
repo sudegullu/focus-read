@@ -232,3 +232,4 @@ Questions are sent only when the user presses Ask. Only the selected passages le
 ## Decisions log
 
 - T0: `AskRequest` and `AnswerLineChunk` are `z.infer` output types, so `readingLevel` and `sources` are required there; code that builds an `AskRequest` by hand must pass `readingLevel`. `messages.ts` now imports `answerChunk.ts` and `constants.ts` (no cycle).
+- T2: `qaV1.ts` keeps its own `LANGUAGE_NAMES`/style text (v4 does not export them). Close-tag escaping also catches `</passage >` and `</ PASSAGE>`. Anthropic and Gemini adapters floor the output token limit above `QA_OUTPUT_TOKENS`, so the limit only shows on OpenAI-compatible requests. The Anthropic `READING_VIEW_EFFORT = "low"` also applies to Q&A. Known limitation in the existing `jsonLines.ts`: an unterminated string swallows later objects. `scripts/smoke.ts` model override does not cover `answerQuestion`.

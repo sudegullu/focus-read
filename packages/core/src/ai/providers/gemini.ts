@@ -14,6 +14,7 @@ import {
   toFailure,
 } from "../errors";
 import { modelInfo, uniqueSortedModels } from "../models";
+import { streamAnswer } from "../answer";
 import { streamReadingView } from "../readingView";
 import { parseSSE } from "../stream/sse";
 import { createIdleTimeout, readTextStream } from "../stream/textStream";
@@ -197,6 +198,10 @@ export function createGeminiProvider(deps: ProviderDeps): AIProvider {
 
     generateReadingView(input, options) {
       return streamReadingView(streamText, input, options);
+    },
+
+    answerQuestion(input, options) {
+      return streamAnswer(streamText, input, options);
     },
   };
 }

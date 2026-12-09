@@ -1,5 +1,6 @@
 import type { Locale } from "../i18n";
 import type { AIErrorCode } from "./errors";
+import type { AnswerChunk } from "./schemas/answerChunk";
 import type { ReadingViewChunk } from "./schemas/readingViewChunk";
 
 export const PROVIDER_IDS = [
@@ -44,6 +45,20 @@ export interface ReadingViewInput {
   continuation?: { startPercent: number };
 }
 
+/** One question about an article, with the passages the answer may be based on. */
+export interface AnswerInput {
+  title: string;
+  question: string;
+  /** Numbered excerpts of the article; answer lines cite these ids. */
+  passages: { id: number; text: string }[];
+  lang: string | undefined;
+  /** Language every generated text must be written in (the user's UI language). */
+  outputLocale: Locale;
+  readingLevel: ReadingLevel;
+  /** True when `passages` are excerpts chosen for the question, not the whole article. */
+  partial: boolean;
+}
+
 export interface GenerationOptions {
   apiKey: string;
   signal?: AbortSignal;
@@ -66,6 +81,10 @@ export interface AIProvider {
     input: ReadingViewInput,
     options: GenerationOptions,
   ): AsyncIterable<ReadingViewChunk>;
+  answerQuestion(
+    input: AnswerInput,
+    options: GenerationOptions,
+  ): AsyncIterable<AnswerChunk>;
 }
 
 export interface ProviderDeps {
