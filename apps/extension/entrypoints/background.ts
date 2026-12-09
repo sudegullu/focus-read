@@ -1,5 +1,6 @@
-import { READING_VIEW_PORT } from "@focusread/core";
+import { ASK_PAGE_PORT, READING_VIEW_PORT } from "@focusread/core";
 import { browser } from "wxt/browser";
+import { handleAskPort } from "@/lib/askPort";
 import { MAKE_READABLE_COMMAND } from "@/lib/commands";
 import { requestGenerate } from "@/lib/pendingGenerate";
 import { handleReadingViewPort } from "@/lib/readingViewPort";
@@ -30,5 +31,6 @@ export default defineBackground(() => {
 
   browser.runtime.onConnect.addListener((port) => {
     if (port.name === READING_VIEW_PORT) handleReadingViewPort(port);
+    if (port.name === ASK_PAGE_PORT) handleAskPort(port);
   });
 });

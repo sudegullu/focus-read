@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AI_FIRST_RESPONSE_TIMEOUT_MS,
   AI_IDLE_TIMEOUT_MS,
+  QA_OUTPUT_TOKENS,
 } from "../../constants";
 import { AIProviderError } from "../errors";
 import {
@@ -11,7 +12,7 @@ import {
   streamingResponse,
   requestUrl,
 } from "../../test/helpers";
-import type { ReadingViewInput } from "../types";
+import type { AnswerInput, ReadingViewInput } from "../types";
 import { createNvidiaProvider, NVIDIA_BASE_URL } from "./nvidia";
 
 const input: ReadingViewInput = {
@@ -19,6 +20,7 @@ const input: ReadingViewInput = {
   text: "Article body.",
   lang: "en",
   outputLocale: "en",
+  readingLevel: "standard",
 };
 const tldr = (text: string) => `${JSON.stringify({ type: "tldr", text })}\n`;
 const section = (title: string, keyPoints: string[] = []) =>
@@ -293,7 +295,11 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
         () =>
           new Response(
             JSON.stringify({
-              data: [{ id: "b/m" }, { id: "a/m" }, { id: "b/m" }],
+              data: [
+                { id: "b/m", context_length: 128_000 },
+                { id: "a/m" },
+                { id: "b/m" },
+              ],
             }),
             { status: 200 },
           ),
@@ -301,7 +307,7 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
 
       expect(await provider.listModels("key")).toEqual({
         ok: true,
-        models: ["a/m", "b/m"],
+        models: [{ id: "a/m" }, { id: "b/m", contextTokens: 128_000 }],
       });
       expect(requestUrl(fetch.mock.calls[0]?.[0])).toBe(
         `${NVIDIA_BASE_URL}/models`,
@@ -349,5 +355,70 @@ describe("NVIDIA provider (OpenAI-compatible)", () => {
         retryAfterMs: 3_000,
       });
     });
+  });
+});
+
+describe("NVIDIA provider answerQuestion", () => {
+  const question: AnswerInput = {
+    title: "Title",
+    question: "When is it due?",
+    passages: [
+      { id: 2, text: "It is due on Friday." },
+      { id: 4, text: "Late forms are rejected." },
+    ],
+    lang: "en",
+    outputLocale: "en",
+    readingLevel: "standard",
+    partial: true,
+  };
+  const answerLine = (text: string, sources: number[]) =>
+    `${JSON.stringify({ type: "answer", text, sources })}\n`;
+
+  it("streams answer lines and sends the passages with the answer token limit", async () => {
+    const { fetch, provider } = setup((init) =>
+      streamingResponse(
+        openAIStream([
+          '{"type":"answer","text":"Due Friday.","sou',
+          'rces":[2,9]}\n',
+          answerLine("Late is rejected.", [4]),
+        ]),
+        { signal: init?.signal ?? null },
+      ),
+    );
+
+    const chunks = await collect(
+      provider.answerQuestion(question, { apiKey: "nvapi-test" }),
+    );
+
+    expect(chunks).toEqual([
+      { type: "answer", text: "Due Friday.", sources: [2] },
+      { type: "answer", text: "Late is rejected.", sources: [4] },
+    ]);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe(`${NVIDIA_BASE_URL}/chat/completions`);
+    const body: unknown = JSON.parse(requestBody(init));
+    expect(body).toMatchObject({ stream: true, max_tokens: QA_OUTPUT_TOKENS });
+    expect(requestBody(init)).toContain('<passage id=\\"2\\">');
+    expect(requestBody(init)).toContain("When is it due?");
+  });
+
+  it("streams a notFound line", async () => {
+    const { provider } = setup(() =>
+      streamingResponse(openAIStream(['{"type":"notFound"}'])),
+    );
+
+    expect(
+      await collect(provider.answerQuestion(question, { apiKey: "key" })),
+    ).toEqual([{ type: "notFound" }]);
+  });
+
+  it("maps a rate limit to rate_limited with the retry delay", async () => {
+    const { provider } = setup(() =>
+      errorResponse(429, "", { "Retry-After": "7" }),
+    );
+
+    await expect(
+      collect(provider.answerQuestion(question, { apiKey: "key" })),
+    ).rejects.toMatchObject({ code: "rate_limited", retryAfterMs: 7_000 });
   });
 });

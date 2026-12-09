@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   AI_FIRST_RESPONSE_TIMEOUT_MS,
   AI_IDLE_TIMEOUT_MS,
+  DEFAULT_OUTPUT_TOKENS,
   KEY_VALIDATION_TIMEOUT_MS,
 } from "../../constants";
 import {
@@ -11,6 +12,8 @@ import {
   toFailure,
 } from "../errors";
 import { parseRetryAfter } from "../http/retryAfter";
+import { modelInfo, uniqueSortedModels } from "../models";
+import { streamAnswer } from "../answer";
 import { streamReadingView } from "../readingView";
 import { ANTHROPIC_DEFAULT_MODEL } from "./catalog";
 import { createIdleTimeout } from "../stream/textStream";
@@ -19,12 +22,16 @@ import type {
   ChatMessage,
   GenerationOptions,
   KeyValidationResult,
+  ModelInfo,
   ModelListResult,
   ProviderDeps,
 } from "../types";
 
-/** Thinking tokens count toward max_tokens, so leave room beyond the visible answer. */
-const ANTHROPIC_MAX_OUTPUT_TOKENS = 16_000;
+/** Thinking (always on for Opus 5.5) counts toward max_tokens; room on top of the answer. */
+const ANTHROPIC_THINKING_TOKENS = 8_000;
+
+/** Smallest max_tokens sent, so thinking never crowds out a short answer. */
+const ANTHROPIC_MIN_OUTPUT_TOKENS = 16_000;
 
 /** A reading view is latency-sensitive summarization, which does well at low effort. */
 const READING_VIEW_EFFORT = "low";
@@ -84,7 +91,11 @@ export function createAnthropicProvider(deps: ProviderDeps): AIProvider {
       const stream = await client(options.apiKey).beta.messages.create(
         {
           model,
-          max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
+          max_tokens: Math.max(
+            ANTHROPIC_MIN_OUTPUT_TOKENS,
+            (options.maxOutputTokens ?? DEFAULT_OUTPUT_TOKENS) +
+              ANTHROPIC_THINKING_TOKENS,
+          ),
           system,
           messages: userMessages,
           output_config: { effort: READING_VIEW_EFFORT },
@@ -122,14 +133,14 @@ export function createAnthropicProvider(deps: ProviderDeps): AIProvider {
   async function listModelIds(
     key: string,
     signal?: AbortSignal,
-  ): Promise<string[]> {
-    const ids: string[] = [];
+  ): Promise<ModelInfo[]> {
+    const models: ModelInfo[] = [];
     for await (const model of client(key).models.list(undefined, {
       ...(signal && { signal }),
     })) {
-      ids.push(model.id);
+      models.push(modelInfo(model.id, model.max_input_tokens));
     }
-    return ids;
+    return models;
   }
 
   return {
@@ -150,8 +161,8 @@ export function createAnthropicProvider(deps: ProviderDeps): AIProvider {
     ): Promise<ModelListResult> {
       const idle = createIdleTimeout(KEY_VALIDATION_TIMEOUT_MS, signal);
       try {
-        const ids = await listModelIds(key, idle.signal);
-        return { ok: true, models: [...new Set(ids)].sort() };
+        const models = await listModelIds(key, idle.signal);
+        return { ok: true, models: uniqueSortedModels(models) };
       } catch (error) {
         const providerError = toProviderError(error, idle.timedOut);
         if (!(providerError instanceof AIProviderError)) throw providerError;
@@ -163,6 +174,10 @@ export function createAnthropicProvider(deps: ProviderDeps): AIProvider {
 
     generateReadingView(input, options) {
       return streamReadingView(streamText, input, options);
+    },
+
+    answerQuestion(input, options) {
+      return streamAnswer(streamText, input, options);
     },
   };
 }

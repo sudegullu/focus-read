@@ -18,6 +18,19 @@ export const tr: Record<MessageKey, string> = {
   "panel.focusMode": "Odak modu",
   "panel.onPageHelp":
     "Fareyle üzerinde durduğun satır ya da paragraf dışında sayfayı karartır. Kapatmak için sayfada Esc tuşuna bas.",
+  "panel.actionItemsHeading": "Yapılacaklar",
+  "panel.keyTermsHeading": "Önemli terimler",
+  "panel.simpler": "Daha basit anlat",
+  "panel.standard": "Normal anlatıma dön",
+  "panel.simpleBadge": "Basit anlatım",
+  "panel.savedSummary":
+    '{date} tarihli kayıtlı özet. Yenisi için "Yeniden özetle"yi kullan.',
+  "panel.openReader": "Ayrı sayfada aç",
+  "panel.showFullText": "Göster",
+  "panel.hideFullText": "Gizle",
+  "reader.source": "Orijinal sayfa",
+  "reader.expired":
+    "Bu okuma sayfası artık yok (tarayıcı kapanınca silinir). FocusRead panelinden yeniden aç.",
   "panel.makeReadable": "Bu sayfayı okunur hale getir",
   "panel.tryAgain": "Tekrar dene",
   "panel.loading": "Sayfa okunuyor…",
@@ -25,7 +38,10 @@ export const tr: Record<MessageKey, string> = {
   "panel.sectionsHeading": "Bölüm bölüm",
   "panel.keyPoints": "Önemli noktalar",
   "panel.readingTime": "{minutes} dk okuma",
-  "panel.truncated": "Bu sayfa uzun, bu yüzden yalnızca ilk kısmı özetlendi.",
+  "panel.truncated":
+    "Yapay zekâ şimdiye kadar bu sayfanın ilk %{percent} kısmını özetledi.",
+  "panel.continue": "Devamını özetle",
+  "panel.partHeading": "Bölüm {n} · metnin %{from}–{to} arası",
 
   "key.heading": "{provider} API anahtarını ekle",
   "key.description":
@@ -82,6 +98,12 @@ export const tr: Record<MessageKey, string> = {
   "settings.preview": "Önizleme",
   "settings.previewText":
     "## Kısa parçalara başlamak daha kolaydır\n\nUzun bir metin duvarı bir dağ gibi görünebilir. Aynı kelimeler küçük parçalar halinde geldiğinde başlamak, yerini korumak ve dikkatin dağıldıktan sonra geri dönmek daha kolaydır. Her parça yalnızca bir ya da iki fikir taşır. Okumak sakin hissettirene kadar yazı tipini, boyutu ve aralıkları değiştirebilirsin.\n\n- Bir seferde bir fikir\n\n- Net başlıklar\n\n- Nefes alacak alan",
+  "settings.savedSummaries": "Kayıtlı özetler",
+  "settings.saveSummaries": "Özetleri bu cihazda kaydet",
+  "settings.saveSummariesHelp":
+    "Bir sayfaya tekrar geldiğinde özeti yapay zekâya yeniden sormadan anında görürsün. Özetler yalnızca bu tarayıcıda, en fazla 50 tane ve 30 gün saklanır.",
+  "settings.savedCount": "{count} özet kayıtlı.",
+  "settings.clearSaved": "Kayıtlı özetleri sil",
   "settings.sites": "Her zaman okunur siteler",
   "settings.sitesHelp":
     "FocusRead paneli açıkken, bu sitelerdeki sayfalar açtığın anda özetlenir.",
@@ -93,6 +115,20 @@ export const tr: Record<MessageKey, string> = {
   "settings.shortcutOpenPanel": "FocusRead'i aç",
   "settings.shortcutNone": "Atanmadı",
   "settings.shortcutsChange": "Kısayolları Chrome'da değiştir",
+  "settings.contextKnown": "Bağlam penceresi: {tokens} token.",
+  "settings.contextUnknown":
+    "Bağlam penceresi bildirilmedi; FocusRead güvenli olması için {tokens} token kabul ediyor.",
+  "settings.inputLength": "Uzun makaleler",
+  "settings.inputLengthShort":
+    "Kısa: yaklaşık {words} kelimeye kadar (en hızlı)",
+  "settings.inputLengthMedium": "Orta: yaklaşık {words} kelimeye kadar",
+  "settings.inputLengthLong": "Uzun: yaklaşık {words} kelimeye kadar",
+  "settings.inputLengthMax":
+    "Çok uzun: yaklaşık {words} kelimeye kadar (en yavaş)",
+  "settings.inputLengthHelp":
+    "Uzun bir makalenin ne kadarının yapay zekâya gönderileceği. Daha fazla metin daha yavaş yanıt ve ücretli anahtarlarda daha yüksek maliyet demektir. Ücretsiz katmanlar çok uzun metinde zaman aşımına uğrayabilir.",
+  "settings.inputLimitedByModel":
+    "Bu model yalnızca yaklaşık {words} kelime alabiliyor; daha uzun makaleler orada kesilir.",
   "settings.save": "Kaydet",
   "settings.saved": "Kaydedildi.",
   "key.storageNote":
@@ -100,8 +136,22 @@ export const tr: Record<MessageKey, string> = {
   "key.permissionDenied":
     "Anahtarını kullanmak için FocusRead'in {provider} ile bağlantı kurma iznine ihtiyacı var.",
 
+  "ask.heading": "Bu sayfaya sor",
+  "ask.label": "Merak ettiğin soru",
+  "ask.placeholder": "Örneğin: önce ne yapmalıyım?",
+  "ask.submit": "Sor",
+  "ask.stop": "Durdur",
+  "ask.thinking": "Yanıt aranıyor…",
+  "ask.notFound": "Bu sayfa buna yanıt vermiyor gibi görünüyor.",
+  "ask.source": "Kaynak {n}",
+  "ask.privacy":
+    "Sorduğun soru ve bu sayfanın eşleşen bölümleri {provider} servisine gönderilir.",
+  "ask.stopped": "Durduruldu.",
+
   "error.no_key": "Başlamak için bir API anahtarı ekle.",
   "error.no_model": "Başlamak için ayarlardan bir {provider} modeli seç.",
+  "error.extension_page":
+    "Bu zaten bir FocusRead sayfası (ya da başka bir eklentinin sayfası). FocusRead okuma sayfasında özetlemeye o sayfanın kendi düğmeleriyle devam et.",
   "error.no_content": "Bu sayfada makale bulunamadı.",
   "error.page_unsupported":
     "FocusRead bu sayfayı okuyamıyor. Tarayıcı sayfaları ve eklenti mağazaları desteklenmez. Normal bir sayfada FocusRead araç çubuğu düğmesine tıkla, sonra tekrar dene.",

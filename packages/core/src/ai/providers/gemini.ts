@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   AI_FIRST_RESPONSE_TIMEOUT_MS,
   AI_IDLE_TIMEOUT_MS,
+  DEFAULT_OUTPUT_TOKENS,
   ERROR_BODY_MAX_CHARS,
   GENERATION_TEMPERATURE,
   KEY_VALIDATION_TIMEOUT_MS,
@@ -12,6 +13,8 @@ import {
   isAbortError,
   toFailure,
 } from "../errors";
+import { modelInfo, uniqueSortedModels } from "../models";
+import { streamAnswer } from "../answer";
 import { streamReadingView } from "../readingView";
 import { parseSSE } from "../stream/sse";
 import { createIdleTimeout, readTextStream } from "../stream/textStream";
@@ -20,6 +23,7 @@ import type {
   ChatMessage,
   GenerationOptions,
   KeyValidationResult,
+  ModelInfo,
   ModelListResult,
   ProviderDeps,
 } from "../types";
@@ -27,8 +31,11 @@ import type {
 export const GEMINI_BASE_URL =
   "https://generativelanguage.googleapis.com/v1beta";
 
-/** Newer Gemini models think before answering; leave room for that beyond the answer. */
-const GEMINI_MAX_OUTPUT_TOKENS = 8_192;
+/** Newer Gemini models think before answering; thinking counts toward the limit. */
+const GEMINI_THINKING_TOKENS = 4_096;
+
+/** Smallest limit sent, so thinking never crowds out a short answer. */
+const GEMINI_MIN_OUTPUT_TOKENS = 8_192;
 
 /** Page size for the model list (the API maximum). */
 const MODEL_PAGE_SIZE = 1_000;
@@ -71,6 +78,7 @@ const modelPageSchema = z.object({
       z.object({
         name: z.string(),
         supportedGenerationMethods: z.array(z.string()).nullish(),
+        inputTokenLimit: z.number().nullish(),
       }),
     )
     .default([]),
@@ -112,7 +120,11 @@ export function createGeminiProvider(deps: ProviderDeps): AIProvider {
             contents: [{ role: "user", parts: user }],
             generationConfig: {
               temperature: GENERATION_TEMPERATURE,
-              maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+              maxOutputTokens: Math.max(
+                GEMINI_MIN_OUTPUT_TOKENS,
+                (options.maxOutputTokens ?? DEFAULT_OUTPUT_TOKENS) +
+                  GEMINI_THINKING_TOKENS,
+              ),
             },
           }),
           signal: idle.signal,
@@ -151,7 +163,7 @@ export function createGeminiProvider(deps: ProviderDeps): AIProvider {
     ): Promise<ModelListResult> {
       const idle = createIdleTimeout(KEY_VALIDATION_TIMEOUT_MS, signal);
       try {
-        const ids: string[] = [];
+        const models: ModelInfo[] = [];
         let pageToken: string | undefined;
         do {
           const query = new URLSearchParams({
@@ -167,12 +179,14 @@ export function createGeminiProvider(deps: ProviderDeps): AIProvider {
           if (!page.success) throw new AIProviderError("unknown");
           for (const model of page.data.models) {
             if (model.supportedGenerationMethods?.includes("generateContent")) {
-              ids.push(bareModelId(model.name));
+              models.push(
+                modelInfo(bareModelId(model.name), model.inputTokenLimit),
+              );
             }
           }
           pageToken = page.data.nextPageToken ?? undefined;
         } while (pageToken);
-        return { ok: true, models: [...new Set(ids)].sort() };
+        return { ok: true, models: uniqueSortedModels(models) };
       } catch (error) {
         const providerError = toProviderError(error, idle.timedOut);
         if (!(providerError instanceof AIProviderError)) throw providerError;
@@ -184,6 +198,10 @@ export function createGeminiProvider(deps: ProviderDeps): AIProvider {
 
     generateReadingView(input, options) {
       return streamReadingView(streamText, input, options);
+    },
+
+    answerQuestion(input, options) {
+      return streamAnswer(streamText, input, options);
     },
   };
 }

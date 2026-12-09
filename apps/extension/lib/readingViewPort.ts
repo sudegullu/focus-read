@@ -1,17 +1,21 @@
 import {
+  type PanelToBackgroundMessage,
   panelToBackgroundSchema,
-  PROVIDERS,
-  type ReadingViewRequest,
   runReadingView,
   SERVICE_WORKER_KEEPALIVE_MS,
 } from "@focusread/core";
-import { createProvider } from "@focusread/core/providers";
 import type { Browser } from "wxt/browser";
 import { getApiKey } from "./apiKeyStorage";
-import { runExtraction } from "./browserApi";
+import { isOwnExtensionTab, runExtraction } from "./browserApi";
+import { resolveGeneration } from "./generationSetup";
 import { getSettings } from "./settingsStorage";
+import { summaryStore } from "./summaryCacheStore";
+
+/** Tab id passed when the article text comes with the request; extraction ignores it. */
+const NO_TAB = 0;
 
 async function extractWithDiagnostics(tabId: number): Promise<unknown> {
+  if (await isOwnExtensionTab(tabId)) return { status: "extension_page" };
   try {
     return await runExtraction(tabId);
   } catch (error) {
@@ -55,26 +59,43 @@ export function handleReadingViewPort(port: Browser.runtime.Port): void {
   });
 }
 
-/** Reads the current provider and model from settings for every request. */
+/**
+ * Reads the current provider and model from settings for every request. "generate"
+ * extracts the article from a tab; "generateFromText" uses the text the reader page
+ * already has, so no tab is touched.
+ */
 async function startReadingView(
   port: Browser.runtime.Port,
-  request: ReadingViewRequest,
+  message: PanelToBackgroundMessage,
   signal: AbortSignal,
 ): Promise<void> {
+  const { locale, readingLevel, bypassCache, startChar } = message;
+  const tabId = message.type === "generate" ? message.tabId : NO_TAB;
+  const extract =
+    message.type === "generate"
+      ? extractWithDiagnostics
+      : () => Promise.resolve({ status: "ok", article: message.article });
+
   const settings = await getSettings();
-  const provider = createProvider(settings.providerId, {
-    fetch: (input, init) => fetch(input, init),
-  });
-  const model = settings.models[settings.providerId];
+  // Send as much of the article as the user chose, capped by the model's context window.
+  const { provider, model, resolvedModel, maxInputChars, modelRequired } =
+    resolveGeneration(settings);
 
   await runReadingView(
-    request,
+    { tabId, locale, readingLevel, bypassCache, startChar },
     {
-      extract: extractWithDiagnostics,
+      extract,
       getApiKey: () => getApiKey(provider.id),
       provider,
       ...(model === undefined ? {} : { model }),
-      modelRequired: PROVIDERS[settings.providerId].defaultModel === undefined,
+      maxInputChars,
+      modelRequired,
+      ...(settings.saveSummaries && resolvedModel !== undefined
+        ? {
+            cache: summaryStore,
+            cacheScope: { providerId: provider.id, model: resolvedModel },
+          }
+        : {}),
       emit: (out) => port.postMessage(out),
       onError: (error) => {
         // Dev builds only: error codes and causes (e.g. "Failed to fetch"), never content.

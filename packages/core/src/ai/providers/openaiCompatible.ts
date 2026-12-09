@@ -5,7 +5,7 @@ import {
   ERROR_BODY_MAX_CHARS,
   GENERATION_TEMPERATURE,
   KEY_VALIDATION_TIMEOUT_MS,
-  MAX_OUTPUT_TOKENS,
+  DEFAULT_OUTPUT_TOKENS,
 } from "../../constants";
 import {
   type AIErrorCode,
@@ -14,6 +14,8 @@ import {
   toFailure,
 } from "../errors";
 import { parseRetryAfter } from "../http/retryAfter";
+import { modelInfo, uniqueSortedModels } from "../models";
+import { streamAnswer } from "../answer";
 import { streamReadingView } from "../readingView";
 import { parseSSE } from "../stream/sse";
 import { createIdleTimeout, readTextStream } from "../stream/textStream";
@@ -69,7 +71,14 @@ const streamEventSchema = z.object({
 });
 
 const modelListSchema = z.object({
-  data: z.array(z.object({ id: z.string().min(1) })),
+  data: z.array(
+    z.object({
+      id: z.string().min(1),
+      // OpenRouter reports context_length, Groq context_window; OpenAI neither.
+      context_length: z.number().nullish(),
+      context_window: z.number().nullish(),
+    }),
+  ),
 });
 
 /** Base adapter for providers that implement the OpenAI Chat Completions API. */
@@ -149,7 +158,8 @@ export function createOpenAICompatibleProvider(
           ...(config.sendTemperature !== false && {
             temperature: GENERATION_TEMPERATURE,
           }),
-          [config.tokenLimitField ?? "max_tokens"]: MAX_OUTPUT_TOKENS,
+          [config.tokenLimitField ?? "max_tokens"]:
+            options.maxOutputTokens ?? DEFAULT_OUTPUT_TOKENS,
         },
         options.apiKey,
         idle.signal,
@@ -253,10 +263,12 @@ export function createOpenAICompatibleProvider(
         if (!response.ok) throw await errorFromResponse(response);
         const parsed = modelListSchema.safeParse(await response.json());
         if (!parsed.success) throw new AIProviderError("unknown");
-        const ids = parsed.data.data
-          .map((model) => model.id)
-          .filter((id) => config.isChatModel?.(id) ?? true);
-        return { ok: true, models: [...new Set(ids)].sort() };
+        const models = parsed.data.data
+          .filter((model) => config.isChatModel?.(model.id) ?? true)
+          .map((model) =>
+            modelInfo(model.id, model.context_length ?? model.context_window),
+          );
+        return { ok: true, models: uniqueSortedModels(models) };
       } catch (error) {
         const providerError = toProviderError(error, idle.timedOut);
         if (!(providerError instanceof AIProviderError)) throw providerError;
@@ -268,6 +280,10 @@ export function createOpenAICompatibleProvider(
 
     generateReadingView(input, options) {
       return streamReadingView(streamText, input, options);
+    },
+
+    answerQuestion(input, options) {
+      return streamAnswer(streamText, input, options);
     },
   };
 }

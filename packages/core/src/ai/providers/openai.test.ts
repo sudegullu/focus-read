@@ -18,6 +18,7 @@ const input: ReadingViewInput = {
   text: "Body.",
   lang: "en",
   outputLocale: "en",
+  readingLevel: "standard",
 };
 
 function setup(respond: () => Response) {
@@ -76,7 +77,7 @@ describe("OpenAI provider", () => {
 
     expect(await provider.listModels("sk-test")).toEqual({
       ok: true,
-      models: ["chat-a", "chat-b"],
+      models: [{ id: "chat-a" }, { id: "chat-b" }],
     });
   });
 

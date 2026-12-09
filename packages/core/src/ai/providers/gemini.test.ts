@@ -6,7 +6,7 @@ import {
   requestUrl,
   streamingResponse,
 } from "../../test/helpers";
-import type { ReadingViewInput } from "../types";
+import type { AnswerInput, ReadingViewInput } from "../types";
 import { createGeminiProvider, GEMINI_BASE_URL } from "./gemini";
 
 const input: ReadingViewInput = {
@@ -14,6 +14,7 @@ const input: ReadingViewInput = {
   text: "Body.",
   lang: "en",
   outputLocale: "tr",
+  readingLevel: "standard",
 };
 const MODEL = "chosen-gemini-model";
 
@@ -172,6 +173,7 @@ describe("Gemini provider", () => {
                 {
                   name: "models/a-model",
                   supportedGenerationMethods: ["generateContent"],
+                  inputTokenLimit: 1_048_576,
                 },
               ],
             }),
@@ -195,7 +197,7 @@ describe("Gemini provider", () => {
 
     expect(await provider.listModels("AIza-test")).toEqual({
       ok: true,
-      models: ["a-model", "c-model"],
+      models: [{ id: "a-model", contextTokens: 1_048_576 }, { id: "c-model" }],
     });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
@@ -205,6 +207,63 @@ describe("Gemini provider", () => {
 
     await expect(
       collect(provider.generateReadingView(input, { apiKey: "AIza-test" })),
+    ).rejects.toMatchObject({ code: "model_unavailable" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("Gemini provider answerQuestion", () => {
+  const question: AnswerInput = {
+    title: "T",
+    question: "What is the deadline?",
+    passages: [
+      { id: 2, text: "The deadline is Friday." },
+      { id: 6, text: "Extensions are not granted." },
+    ],
+    lang: "en",
+    outputLocale: "en",
+    readingLevel: "simple",
+    partial: true,
+  };
+
+  it("streams answer lines, skips thoughts and sends the passages", async () => {
+    const { fetch, provider } = setup(() =>
+      streamingResponse([
+        chunk([{ text: "planning…", thought: true }]),
+        chunk([{ text: '{"type":"answer","text":"Friday.","sour' }]),
+        chunk([
+          { text: 'ces":[2,2,8]}\n{"type":"answer","text":"No extra time.",' },
+        ]),
+        chunk([{ text: '"sources":[6]}\n' }], "STOP"),
+      ]),
+    );
+
+    expect(
+      await collect(
+        provider.answerQuestion(question, {
+          apiKey: "AIza-test",
+          model: MODEL,
+        }),
+      ),
+    ).toEqual([
+      { type: "answer", text: "Friday.", sources: [2] },
+      { type: "answer", text: "No extra time.", sources: [6] },
+    ]);
+
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(requestUrl(url)).toBe(
+      `${GEMINI_BASE_URL}/models/${MODEL}:streamGenerateContent?alt=sse`,
+    );
+    const sent = JSON.stringify(requestJson(init));
+    expect(sent).toContain('<passage id=\\"6\\">');
+    expect(sent).toContain("What is the deadline?");
+  });
+
+  it("fails with model_unavailable when no model was chosen", async () => {
+    const { fetch, provider } = setup(() => streamingResponse([]));
+
+    await expect(
+      collect(provider.answerQuestion(question, { apiKey: "AIza-test" })),
     ).rejects.toMatchObject({ code: "model_unavailable" });
     expect(fetch).not.toHaveBeenCalled();
   });

@@ -27,6 +27,33 @@ describe("readingViewChunkSchema", () => {
     );
   });
 
+  it("parses action items and key terms", () => {
+    expect(
+      readingViewChunkSchema.parse({
+        type: "actionItem",
+        text: " Book a slot ",
+      }),
+    ).toEqual({ type: "actionItem", text: "Book a slot" });
+    expect(
+      readingViewChunkSchema.parse({
+        type: "keyTerm",
+        term: "API",
+        explanation: "A way for programs to talk.",
+      }),
+    ).toEqual({
+      type: "keyTerm",
+      term: "API",
+      explanation: "A way for programs to talk.",
+    });
+  });
+
+  it("rejects key terms without an explanation", () => {
+    expect(
+      readingViewChunkSchema.safeParse({ type: "keyTerm", term: "API" })
+        .success,
+    ).toBe(false);
+  });
+
   it("rejects sections without a summary", () => {
     expect(
       readingViewChunkSchema.safeParse({ type: "section", title: "T" }).success,
