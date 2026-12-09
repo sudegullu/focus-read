@@ -1,0 +1,174 @@
+---
+import { COPY, type SiteLocale } from "../i18n";
+import "../styles/global.css";
+
+interface Props {
+  locale: SiteLocale;
+}
+
+const { locale } = Astro.props;
+const copy = COPY[locale];
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const homeHref = locale === "en" ? `${base}/` : `${base}/tr/`;
+const otherLocale: SiteLocale = locale === "en" ? "tr" : "en";
+const otherHref = otherLocale === "en" ? `${base}/` : `${base}/tr/`;
+const canonical = new URL(homeHref, Astro.site).href;
+const alternates = [
+  { lang: "en", href: new URL(`${base}/`, Astro.site).href },
+  { lang: "tr", href: new URL(`${base}/tr/`, Astro.site).href },
+];
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{copy.meta.title}</title>
+    <meta name="description" content={copy.meta.description} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href={canonical} />
+    {
+      alternates.map((alt) => (
+        <link rel="alternate" hreflang={alt.lang} href={alt.href} />
+      ))
+    }
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <meta property="og:title" content={copy.meta.title} />
+    <meta property="og:description" content={copy.meta.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{copy.skipLink}</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href={homeHref}>
+          <span class="wordmark-mark" aria-hidden="true"></span>
+          FocusRead
+        </a>
+        <nav aria-label={copy.nav.label}>
+          <ul class="nav-list">
+            <li><a href="#features">{copy.nav.features}</a></li>
+            <li><a href="#how">{copy.nav.how}</a></li>
+            <li><a href="#privacy">{copy.nav.privacy}</a></li>
+            <li>
+              <a
+                class="lang-link"
+                href={otherHref}
+                hreflang={otherLocale}
+                lang={otherLocale}
+                aria-label={`${copy.nav.language}: ${copy.otherLocaleName}`}
+              >
+                {copy.otherLocaleName}
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <h1 id="hero-title">{copy.hero.title}</h1>
+          <p class="lead">{copy.hero.lead}</p>
+          <div class="hero-actions">
+            <p class="store-badge">{copy.hero.storeBadge}</p>
+            <a class="text-link" href="#how">{copy.hero.howLink}</a>
+          </div>
+        </div>
+
+        <figure class="demo">
+          <div class="panel" role="img" aria-label={copy.demo.label}>
+            <div class="panel-head">
+              <p class="panel-title">{copy.demo.title}</p>
+              <p class="panel-meta">{copy.demo.readingTime}</p>
+              <div class="panel-progress"><span></span></div>
+            </div>
+            <div class="panel-block">
+              <p class="panel-heading">{copy.demo.tldrHeading}</p>
+              <ul class="panel-list">
+                {copy.demo.tldr.map((line) => <li>{line}</li>)}
+              </ul>
+            </div>
+            <div class="panel-block">
+              <p class="panel-heading">{copy.demo.todoHeading}</p>
+              <ul class="panel-todos">
+                {
+                  copy.demo.todos.map((todo, index) => (
+                    <li>
+                      <span
+                        class:list={["box", { checked: index === 0 }]}
+                      />
+                      {todo}
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+            <div class="panel-block">
+              <p class="panel-heading">{copy.demo.askHeading}</p>
+              <p class="panel-question">{copy.demo.question}</p>
+              <p class="panel-answer">
+                {copy.demo.answer}
+                <span class="chip">{copy.demo.source}</span>
+              </p>
+            </div>
+          </div>
+          <figcaption>{copy.demo.caption}</figcaption>
+        </figure>
+      </section>
+
+      <section id="features" class="band" aria-labelledby="features-title">
+        <div class="wrap">
+          <h2 id="features-title">{copy.features.heading}</h2>
+          <p class="section-intro">{copy.features.intro}</p>
+          <ul class="feature-grid">
+            {
+              copy.features.items.map((feature) => (
+                <li class="card">
+                  <h3>{feature.title}</h3>
+                  <p>{feature.body}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+
+      <section id="how" class="wrap section" aria-labelledby="how-title">
+        <h2 id="how-title">{copy.how.heading}</h2>
+        <ol class="steps">
+          {
+            copy.how.steps.map((step) => (
+              <li>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="note">{copy.how.providersNote}</p>
+      </section>
+
+      <section id="privacy" class="band" aria-labelledby="privacy-title">
+        <div class="wrap">
+          <h2 id="privacy-title">{copy.privacy.heading}</h2>
+          <ul class="checks">
+            {copy.privacy.points.map((point) => <li>{point}</li>)}
+          </ul>
+          <p class="note">{copy.privacy.honest}</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>{copy.footer.independent}</p>
+        <p>{copy.footer.trademark}</p>
+      </div>
+    </footer>
+  </body>
+</html>
