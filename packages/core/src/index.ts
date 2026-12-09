@@ -18,6 +18,7 @@ export type {
   ReadingLevel,
   ReadingViewInput,
 } from "./ai/types";
+export type { AnswerInput } from "./ai/types";
 export { PROVIDER_IDS, READING_LEVELS } from "./ai/types";
 export {
   type KeyTermChunk,
@@ -27,7 +28,15 @@ export {
   readingViewChunkSchema,
   sectionChunkSchema,
 } from "./ai/schemas/readingViewChunk";
+export {
+  type AnswerChunk,
+  type AnswerLineChunk,
+  answerChunkSchema,
+  answerLineChunkSchema,
+  notFoundChunkSchema,
+} from "./ai/schemas/answerChunk";
 export { PROMPT_VERSION } from "./ai/prompts/v4";
+export { QA_PROMPT_VERSION } from "./ai/prompts/qaV1";
 export { type OutputPlan, outputPlan } from "./ai/outputPlan";
 export {
   DEFAULT_PROVIDER_ID,
@@ -41,12 +50,19 @@ export {
   articleSchema,
   appErrorCodeSchema,
   type AppErrorCode,
+  ASK_PAGE_PORT,
+  type AskRequest,
+  askRequestSchema,
+  type AskResponse,
+  askResponseSchema,
   type BackgroundToPanelMessage,
   backgroundToPanelSchema,
   type PanelToBackgroundMessage,
   panelToBackgroundSchema,
   keyValidationResultSchema,
   modelListResultSchema,
+  type PassageRef,
+  passageRefSchema,
   READING_VIEW_PORT,
   type RuntimeRequest,
   runtimeRequestSchema,
@@ -83,6 +99,8 @@ export {
 } from "./settings/settings";
 export { siteLabel, siteOrigin, sitePermissionPattern } from "./sites/sites";
 
+export { type Passage, selectPassages, splitPassages } from "./retrieval";
+export { type AnswerSessionDeps, runAnswer } from "./session/runAnswer";
 export {
   runReadingView,
   type ReadingViewRequest,

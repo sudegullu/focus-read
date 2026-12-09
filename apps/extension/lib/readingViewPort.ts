@@ -1,17 +1,13 @@
 import {
-  contextTokensFor,
-  inputBudget,
-  modelFor,
   type PanelToBackgroundMessage,
   panelToBackgroundSchema,
-  PROVIDERS,
   runReadingView,
   SERVICE_WORKER_KEEPALIVE_MS,
 } from "@focusread/core";
-import { createProvider } from "@focusread/core/providers";
 import type { Browser } from "wxt/browser";
 import { getApiKey } from "./apiKeyStorage";
 import { isOwnExtensionTab, runExtraction } from "./browserApi";
+import { resolveGeneration } from "./generationSetup";
 import { getSettings } from "./settingsStorage";
 import { summaryStore } from "./summaryCacheStore";
 
@@ -81,18 +77,9 @@ async function startReadingView(
       : () => Promise.resolve({ status: "ok", article: message.article });
 
   const settings = await getSettings();
-  const provider = createProvider(settings.providerId, {
-    fetch: (input, init) => fetch(input, init),
-  });
-  const model = settings.models[settings.providerId];
-  const resolvedModel = modelFor(settings, settings.providerId);
   // Send as much of the article as the user chose, capped by the model's context window.
-  const budget = inputBudget(
-    settings.inputLength,
-    resolvedModel === undefined
-      ? undefined
-      : contextTokensFor(settings, settings.providerId, resolvedModel),
-  );
+  const { provider, model, resolvedModel, maxInputChars, modelRequired } =
+    resolveGeneration(settings);
 
   await runReadingView(
     { tabId, locale, readingLevel, bypassCache, startChar },
@@ -101,8 +88,8 @@ async function startReadingView(
       getApiKey: () => getApiKey(provider.id),
       provider,
       ...(model === undefined ? {} : { model }),
-      maxInputChars: budget.chars,
-      modelRequired: PROVIDERS[settings.providerId].defaultModel === undefined,
+      maxInputChars,
+      modelRequired,
       ...(settings.saveSummaries && resolvedModel !== undefined
         ? {
             cache: summaryStore,
