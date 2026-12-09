@@ -136,6 +136,18 @@ export const tr: Record<MessageKey, string> = {
   "key.permissionDenied":
     "Anahtarını kullanmak için FocusRead'in {provider} ile bağlantı kurma iznine ihtiyacı var.",
 
+  "ask.heading": "Bu sayfaya sor",
+  "ask.label": "Merak ettiğin soru",
+  "ask.placeholder": "Örneğin: önce ne yapmalıyım?",
+  "ask.submit": "Sor",
+  "ask.stop": "Durdur",
+  "ask.thinking": "Yanıt aranıyor…",
+  "ask.notFound": "Bu sayfa buna yanıt vermiyor gibi görünüyor.",
+  "ask.source": "Kaynak {n}",
+  "ask.privacy":
+    "Sorduğun soru ve bu sayfanın eşleşen bölümleri {provider} servisine gönderilir.",
+  "ask.stopped": "Durduruldu.",
+
   "error.no_key": "Başlamak için bir API anahtarı ekle.",
   "error.no_model": "Başlamak için ayarlardan bir {provider} modeli seç.",
   "error.extension_page":

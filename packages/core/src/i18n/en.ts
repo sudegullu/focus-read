@@ -131,6 +131,18 @@ export const en = {
   "key.permissionDenied":
     "FocusRead needs permission to contact {provider} to use your key.",
 
+  "ask.heading": "Ask this page",
+  "ask.label": "Your question",
+  "ask.placeholder": "For example: what should I do first?",
+  "ask.submit": "Ask",
+  "ask.stop": "Stop",
+  "ask.thinking": "Looking for the answer…",
+  "ask.notFound": "This page doesn't seem to answer that.",
+  "ask.source": "Source {n}",
+  "ask.privacy":
+    "Your question and the matching parts of this page are sent to {provider}.",
+  "ask.stopped": "Stopped.",
+
   "error.no_key": "Add an API key to get started.",
   "error.no_model": "Choose a {provider} model in settings to get started.",
   "error.extension_page":

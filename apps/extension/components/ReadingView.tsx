@@ -6,6 +6,7 @@ import {
 } from "@focusread/core";
 import { useT } from "@focusread/ui";
 import type { ReactNode } from "react";
+import { AskSection } from "@/components/AskSection";
 import { FullTextSection } from "@/components/FullTextSection";
 import {
   errorMessage,
@@ -222,6 +223,12 @@ export function ReadingView({
         state={state}
         allowRefresh={allowRefresh}
         onGenerate={onGenerate}
+      />
+
+      <AskSection
+        article={article}
+        readingLevel={state.readingLevel}
+        provider={provider}
       />
 
       <FullTextSection
