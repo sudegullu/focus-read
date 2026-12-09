@@ -231,4 +231,4 @@ Questions are sent only when the user presses Ask. Only the selected passages le
 
 ## Decisions log
 
-(Filled in as tasks pass.)
+- T0: `AskRequest` and `AnswerLineChunk` are `z.infer` output types, so `readingLevel` and `sources` are required there; code that builds an `AskRequest` by hand must pass `readingLevel`. `messages.ts` now imports `answerChunk.ts` and `constants.ts` (no cycle).

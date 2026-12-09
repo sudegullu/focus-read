@@ -170,3 +170,36 @@ export const SUMMARY_CACHE_MAX_CHARS = 1_000_000;
 
 /** Saved summaries expire after this long. */
 export const SUMMARY_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;
+
+/** "Ask this page": longest question accepted, after trimming. */
+export const QA_MAX_QUESTION_CHARS = 500;
+
+/** "Ask this page": most article characters sent to the AI per question. */
+export const QA_MAX_CONTEXT_CHARS = 12_000;
+
+/** Retrieval: target maximum size of one passage, in characters. */
+export const RETRIEVAL_PASSAGE_CHARS = 1_000;
+
+/** Retrieval: how many best-matching passages are picked per question. */
+export const RETRIEVAL_TOP_K = 6;
+
+/** Retrieval: tokens longer than this are cut to this many code points (a crude stem). */
+export const RETRIEVAL_STEM_PREFIX = 5;
+
+/** BM25 term-frequency saturation. */
+export const BM25_K1 = 1.2;
+
+/** BM25 document length normalization. */
+export const BM25_B = 0.75;
+
+/** "Ask this page": answer lines kept; extra lines from the model are ignored. */
+export const QA_MAX_ANSWER_LINES = 5;
+
+/** "Ask this page": passage ids kept per answer line. */
+export const QA_MAX_SOURCES_PER_LINE = 3;
+
+/** "Ask this page": answer token limit. */
+export const QA_OUTPUT_TOKENS = 2_048;
+
+/** "Ask this page": questions kept on screen per article. */
+export const QA_HISTORY_MAX = 10;

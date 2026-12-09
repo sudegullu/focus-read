@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { QA_MAX_QUESTION_CHARS } from "../constants";
 import { AI_ERROR_CODES } from "../ai/errors";
+import { answerChunkSchema } from "../ai/schemas/answerChunk";
 import { readingViewChunkSchema } from "../ai/schemas/readingViewChunk";
 import { PROVIDER_IDS, READING_LEVELS } from "../ai/types";
 import { LOCALES } from "../i18n";
@@ -142,3 +144,42 @@ export const summaryCacheStatsSchema = z.object({
   count: z.number().int().nonnegative(),
 });
 export type SummaryCacheStats = z.infer<typeof summaryCacheStatsSchema>;
+
+/**
+ * Name of the long-lived port for "Ask this page" questions. Separate from the reading-view
+ * port, which aborts its in-flight request on every new message: a question must not cancel
+ * a summary.
+ */
+export const ASK_PAGE_PORT = "ask-page";
+
+/** Ask a question about article text the page already has. */
+export const askRequestSchema = z.object({
+  type: z.literal("ask"),
+  question: z.string().trim().min(1).max(QA_MAX_QUESTION_CHARS),
+  article: articleSchema,
+  locale: z.enum(LOCALES),
+  readingLevel: z.enum(READING_LEVELS).default("standard"),
+});
+export type AskRequest = z.infer<typeof askRequestSchema>;
+
+/** A passage of `article.text` sent to the AI: `end` is exclusive. */
+export const passageRefSchema = z.object({
+  id: z.number().int().positive(),
+  start: z.number().int().nonnegative(),
+  end: z.number().int().nonnegative(),
+});
+export type PassageRef = z.infer<typeof passageRefSchema>;
+
+export const askResponseSchema = z.discriminatedUnion("type", [
+  /** The passages chosen for the question, sent before the answer streams. */
+  z.object({ type: z.literal("sources"), passages: z.array(passageRefSchema) }),
+  z.object({ type: z.literal("answerChunk"), chunk: answerChunkSchema }),
+  z.object({ type: z.literal("answerDone") }),
+  z.object({ type: z.literal("keepalive") }),
+  z.object({
+    type: z.literal("error"),
+    code: appErrorCodeSchema,
+    retryAfterMs: z.number().nonnegative().optional(),
+  }),
+]);
+export type AskResponse = z.infer<typeof askResponseSchema>;
