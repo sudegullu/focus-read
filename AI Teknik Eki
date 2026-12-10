@@ -1,0 +1,41 @@
+FocusRead — Yapay Zekâ Teknik Eki
+Proje: FocusRead
+Proje deposu: https://github.com/sudegullu/focus-read
+Doküman türü: Başvuru için teknik açıklama
+1. Amaç ve kullanım alanı
+FocusRead, DEHB veya odaklanma güçlüğü yaşayan bireylerin web sayfalarındaki uzun metinleri okuma ve anlama sürecini desteklemek amacıyla geliştirilen bir tarayıcı eklentisidir. Yapay zekâ, kullanıcının isteği üzerine sayfanın içeriğini kısa ve yapılandırılmış bir okuma görünümüne dönüştürür. Bu görünüm kısa özet, bölüm özetleri, önemli kavramların açıklamaları ve metinde varsa yapılacak maddeler içerebilir. Kullanıcı, içeriğin daha basit anlatılmasını isteyebilir ve sayfa hakkında soru sorabilir.
+
+Araç, kullanıcıyı desteklemeyi amaçlar; tıbbi tanı veya tedavi sunmaz. Üretilen bilgiler orijinal metinle karşılaştırılmalıdır.
+2. Yapay zekâ yaklaşımı ve modeller
+Proje, kendi modelini eğitmek yerine harici sağlayıcıların önceden eğitilmiş büyük dil modellerine API üzerinden bağlanan bir mimari kullanır. Depoda NVIDIA NIM, Groq, OpenRouter, Google Gemini, Anthropic ve OpenAI için sağlayıcı adaptörleri tanımlanmıştır. Sağlayıcı ve model seçimi yapılandırmaya bağlıdır; örneklerden biri OpenRouter üzerinden sunulan Gemma modelidir. Model kullanılabilirliği ve ücretlendirme sağlayıcıya göre değişebilir.
+
+Modelden metni kısa, bölümlendirilmiş ve kullanıcı için anlaşılır biçimde işlemesi istenir. İstemler sürümlendirilir; yanıtlar yapılandırılmış parçalara ayrılarak Zod şemalarıyla doğrulanır. Böylece hatalı biçimdeki çıktılar ayıklanabilir ve uygun durumlarda hata kullanıcıya gösterilebilir. Bu kontroller bilginin doğruluğunu tek başına garanti etmez.
+3. Veri ve işlem akışı
+1. Kullanıcı, açık web sayfasında eklentinin ilgili işlevini başlatır. Sayfanın ana metni Mozilla Readability ile ayıklanır ve işlenir.
+2. Özetleme veya sadeleştirme istendiğinde metin, seçilen yapay zekâ sağlayıcısına gönderilir. Girdi uzunluğu sınırlarına göre metnin tamamı gönderilemeyebilir.
+3. Modelin yanıtı parça parça alınır, biçimi kontrol edilir ve okuma arayüzünde sunulur.
+4. Kullanıcı bir soru sorduğunda sistem metni parçalara ayırır. Gerektiğinde TypeScript ile yerel olarak çalışan BM25 anahtar kelime eşleştirmesi soruyla ilgili parçaları seçer. Kısa metinler için tüm parçalar kullanılabilir.
+5. Soru ve seçilen parçalar yapay zekâ sağlayıcısına gönderilir. Yanıt, dayandığı metin bölümlerine atıflarla gösterilecek şekilde oluşturulur. Metinde yanıt bulunmadığında bunun belirtilmesi istenir.
+İncelenen proje belgelerinde özel bir model eğitim veri seti belirtilmemektedir. Buradaki girdi, kullanıcının işlemeyi seçtiği web sayfası ve sorusudur. BM25 bir metin getirme yöntemidir; üretici yapay zekâ modeli değildir.
+4. Teknolojiler
+- TypeScript: Eklenti ve uygulama mantığının geliştirilmesi.
+- WXT ve Chrome Manifest V3: Tarayıcı eklentisinin oluşturulması.
+- React ve Tailwind CSS: Okuma ekranı ve ayarlar arayüzünün geliştirilmesi.
+- Mozilla Readability: Web sayfasındaki ana içeriğin ayıklanması.
+- BM25: Soruya ilişkin metin parçalarının yerel olarak seçilmesi.
+- Zod: Veri ve yapay zekâ çıktı biçimlerinin doğrulanması.
+- Vitest: Birim ve entegrasyon testleri.
+5. Gizlilik ve güvenlik
+Yapay zekâ işlevleri kullanıldığında işlenen içerik seçilen harici sağlayıcıya aktarılır. Sayfa hakkında soru sorulurken soru ve işlem için seçilen metin bölümleri sağlayıcıya gönderilir. Sağlayıcının veri saklama ve işleme koşulları farklılık gösterebilir; kullanım öncesinde ilgili politikalar incelenmelidir. Hassas bilgiler içeren içeriklerin paylaşımında dikkatli olunmalıdır.
+
+Proje belgelerine göre kullanıcı kendi API anahtarını sağlayabilir; anahtar tarayıcının yerel depolama alanında tutulur. Bu alan şifreli bir parola kasası değildir. Okuma görünümünü düzenleme gibi yapay zekâ gerektirmeyen bazı işlemler yerel olarak yürütülecek şekilde tasarlanmıştır.
+6. Test ve değerlendirme
+Depoda Vitest tabanlı test yaklaşımı ve tür kontrolü yer almaktadır. Metin çıkarma, parçalama, ilgili bölüm seçimi, çıktı doğrulama ve hata yönetimi farklı örneklerle kontrol edilecektir. Kısa ve uzun, Türkçe ve İngilizce, farklı yapıda web sayfaları üzerinde özetin metne uygunluğu, bilgileri koruması ve yanıtların dayanakları değerlendirilecektir. Farklı bilgisayarlarda Chrome kurulum ve kullanım testleri yapılacaktır.
+
+Önerilen kullanıcı testi hedefi en az 20 katılımcıdır; katılımcıların en az %70'inin aracın okuma sürecini kolaylaştırdığını belirtmesi hedeflenmektedir. Bu rakamlar gerçekleşmiş sonuç değil, değerlendirme hedefidir. Testlerin yapılmış olması tek başına hatasızlık veya klinik yarar kanıtı sağlamaz.
+7. Sınırlılıklar
+Yapay zekâ önemli bilgileri atlayabilir, yanlış veya metinde bulunmayan bilgiler üretebilir. Aynı girdiye verilen yanıtlar değişebilir. BM25 yalnızca kelime eşleşmesine dayandığından ilgili bir bölümü kaçırabilir. Eklentinin işleyişi sayfanın yapısına, modelin erişilebilirliğine, internet bağlantısına ve sağlayıcı sınırlarına bağlıdır. İncelenen proje kapsamına göre PDF ve Google Docs desteği sonraki aşamalar için planlanmıştır; mevcut özellik olarak varsayılmamalıdır.
+Kaynaklar
+- Proje deposu: https://github.com/sudegullu/focus-read
+- Proje teknoloji ve kapsam açıklaması: https://github.com/sudegullu/focus-read/blob/main/CLAUDE.md
+- Sayfa hakkında soru sorma mimarisi: https://github.com/sudegullu/focus-read/blob/main/ARCHITECTURE.md
